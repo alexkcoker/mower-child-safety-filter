@@ -13,7 +13,7 @@ from mowersafe.children import Person
 from mowersafe.commands import KNOWN_TYPES, STOP_TYPES
 from mowersafe.handoff import AWAITING, MOWING, NVRAM, RELEASING, STOPPING
 from mowersafe.records import LogSinkError
-from tests.helpers import Rig
+from mowersafe.rig import Rig
 
 BAD_VALUES = [None, "", "1.0", "abc", [], {}, [1.0], True, False, float("nan"), float("inf"),
               -float("inf"), -1.0, -1e-9, 1e9, 1e308, 2 ** 70, -(2 ** 70), "NaN", b"1", object()]
@@ -429,3 +429,31 @@ def test_replay_from_seed_gives_identical_log(tmp_path):
     assert h[0] == h[1]
     # ground truth is in its own file and never in the gateway log
     assert b"behaviour" not in (tmp_path / "log0.jsonl").read_bytes()
+
+
+def test_regression_clear_time_counts_while_locked():
+    """Regression (found while building the demo): presence was not tracked
+    while locked, so a child who stayed by the locked mower and then left
+    could be released ~4 s after leaving instead of after release_clear_s."""
+    rig = Rig()
+    rig.start()
+    rig.gw.submit({"type": "stop"}, rig.t)
+    rig.run(3.0, drive=False)
+    child = Person(rig.hw.pose.x + 2.0, 0.0, "stands_still", 0.0, 3.0)
+    rig.people.append(child)
+    rig.run(20.0, drive=False)                 # child stays 20 s, no release attempts
+    child.behaviour, child.v_max, child.p["heading"] = "adult_walk", 3.0, (1.0, 0.0)
+    t_leave = None
+    for _ in range(400):
+        rig.step(drive=False)
+        if rig.min_person_dist() > rig.sensors[0].sp.range_m:
+            t_leave = rig.t
+            break
+    assert t_leave is not None
+    # 4 s of track memory + less than 10 s clear: must still be denied
+    while rig.t < t_leave + 4.0 + 5.0:
+        rig.step(drive=False)
+    assert rig.release()[0] == "RELEASE_DENIED_NOT_CLEAR_LONG_ENOUGH"
+    while rig.t < t_leave + 4.0 + 10.5:
+        rig.step(drive=False)
+    assert rig.release()[0] == "RELEASE_ACCEPTED"

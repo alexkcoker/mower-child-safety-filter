@@ -1,4 +1,4 @@
-"""A small full-stack rig (hardware + sensors + gateway + watchdog) for tests."""
+"""A small full-stack rig (hardware + sensors + gateway + watchdog) for tests and demos."""
 import math
 
 import numpy as np

@@ -294,6 +294,10 @@ class MowerGateway:
         if hw.relay_tripped and self.handoff.state in (MOWING, RELEASING):
             return self._stop(now, Reason.WATCHDOG, "relay tripped")
         st = self.handoff.state
+        if st != MOWING:
+            # keep person presence up to date while stopped/locked, so the
+            # release clear-time counts from the last real detection
+            self._track_views(now)
         if st == STOPPING:
             if self.handoff.on_tick(now, not hw.moving(), not hw.blade_spinning()) == "LOCKED":
                 self.handoff.to_awaiting(now)

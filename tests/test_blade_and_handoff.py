@@ -6,7 +6,7 @@ import pytest
 from mowersafe.config import WorldParams
 from mowersafe.dynamics import SimMowerHardware
 from mowersafe.handoff import AWAITING, MOWING, RELEASING, STOPPING
-from tests.helpers import Rig
+from mowersafe.rig import Rig
 
 
 def test_blade_spins_down_after_cutoff():

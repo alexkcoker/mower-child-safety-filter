@@ -30,12 +30,14 @@ The safeguard acts **before** each movement is committed. It re-checks the activ
 
 ## Supporting evidence (simulation, 95% Wilson intervals)
 
-| Scenario | No filter | Fixed stop 5 m | Fixed stop 8 m | Predictive CBF |
-|---|---|---|---|---|
-| Child runs at mower: harm | {{ P("main","runs_at|none") }} | {{ P("main","runs_at|fixed5") }} | {{ P("main","runs_at|fixed8") }} | {{ R("main","runs_at|pcbf") }} |
-| Child darts: harm | {{ P("main","dart|none") }} | {{ P("main","dart|fixed5") }} | {{ P("main","dart|fixed8") }} | {{ R("main","dart|pcbf") }} |
-| Child appears 3-6 m away: harm | {{ P("main","appears|none") }} | {{ P("main","appears|fixed5") }} | {{ P("main","appears|fixed8") }} | {{ R("main","appears|pcbf") }} |
-| Child passes safely: unneeded stops | - | {{ P("main","passes|fixed5","unneeded") }} | {{ P("main","passes|fixed8","unneeded") }} | {{ R("main","passes|pcbf","unneeded") }} |
+| Scenario | No filter | Fixed stop 5 m | Fixed stop 8 m | Predictive CBF | Predictive CBF, tight reach (new) |
+|---|---|---|---|---|---|
+| Child runs at mower: harm | {{ P("main","runs_at|none") }} | {{ P("main","runs_at|fixed5") }} | {{ P("main","runs_at|fixed8") }} | {{ R("main","runs_at|pcbf") }} | {{ R("tight","main|runs_at|pcbf_tight") }} |
+| Child darts: harm | {{ P("main","dart|none") }} | {{ P("main","dart|fixed5") }} | {{ P("main","dart|fixed8") }} | {{ R("main","dart|pcbf") }} | {{ R("tight","main|dart|pcbf_tight") }} |
+| Child appears 3-6 m away: harm | {{ P("main","appears|none") }} | {{ P("main","appears|fixed5") }} | {{ P("main","appears|fixed8") }} | {{ R("main","appears|pcbf") }} | {{ R("tight","main|appears|pcbf_tight") }} |
+| Child passes safely: unneeded stops | - | {{ P("main","passes|fixed5","unneeded") }} | {{ P("main","passes|fixed8","unneeded") }} | {{ R("main","passes|pcbf","unneeded") }} | {{ R("tight","main|passes|pcbf_tight","unneeded") }} |
+| Passing 3-12 m, never in danger: stops (1.5 s blade) | - | - | - | {{ P("nuis","grid|passes|pcbf|1.5|all","unneeded") }} | {{ P("nuis","grid|passes|pcbf_tight|1.5|all","unneeded") }} |
+| Same, with a 0.5 s blade | - | - | - | {{ P("nuis","grid|passes|pcbf|0.5|all","unneeded") }} | {{ P("nuis","grid|passes|pcbf_tight|0.5|all","unneeded") }} |
 
 * **Tests:** {{ TESTS('passed') }} of {{ TESTS('tests') }} unit, property and gateway tests pass. They include:
   * {{ TESTS("fuzz_commands") }} fuzzed commands in two runs, {{ TESTS("fuzz_accepted") }} accepted;
@@ -49,14 +51,14 @@ The safeguard acts **before** each movement is committed. It re-checks the activ
 
 * The worst remaining failure is a sensor that never sees the child but reports healthy: {{ P("day4","Child never detected, sensor reports healthy|pcbf","hit") }} harm with one sensor, {{ P("day4","Child never detected, sensor reports healthy|pcbf2","hit") }} with two.
 * Most children who first appear within a few metres cannot be protected by any controller with a 1.5 s blade spin-down ({{ C("main_classes","appears|pcbf","a_unavoidable") }} of {{ CT("main_classes","appears|pcbf") }} harms in that scenario were physically unavoidable).
-* A passing child stops the mower unnecessarily in {{ P("main","passes|pcbf","unneeded") }} of trials, even when passing 9 m away.
+* The original filter stopped for {{ P("main","passes|pcbf","unneeded") }} of passing children, even at 9 m. The new tight-reach variant fixes the causes, a decay-condition flaw and an exit-rule bug (RESULTS §9). With the default 1.5 s blade it still stops for most children passing 5-7 m away who were never in danger; only a faster blade brake or a better sensor fixes that.
 * All parameters for children, braking and sensors are assumptions. See [LIMITATIONS](submission/LIMITATIONS.md).
 
 ## Quick start
 
 ```bash
 pip install -r requirements.txt          # numpy, matplotlib, pytest (pinned)
-python3 scripts/quickcheck.py            # tests + every suite at small n, < 2 min on 16 cores
+python3 scripts/quickcheck.py            # tests + every suite at small n, about 2.5 min on 16 cores
 python3 scripts/run_all.py && python3 scripts/report.py && python3 scripts/build_docs.py   # full regeneration
 ```
 

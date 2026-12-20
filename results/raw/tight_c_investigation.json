@@ -1,0 +1,2629 @@
+[
+ {
+  "controller": "pcbf_tight",
+  "idx": 30,
+  "seed": 15000030,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "noise above assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "noise above assumed": true,
+   "map error": false
+  },
+  "sufficient_alone": [
+   "blade slower than assumed",
+   "map error"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 71,
+  "seed": 15000071,
+  "scenario": "falls",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "child faster than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 80,
+  "seed": 15000080,
+  "scenario": "falls",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "braking below assumed": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 172,
+  "seed": 15000172,
+  "scenario": "hidden_adult",
+  "violations": [
+   "latency above assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "latency above assumed": true,
+   "blade cut-off delayed/failed": false,
+   "braking below assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade cut-off delayed/failed",
+   "braking below assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 197,
+  "seed": 15000197,
+  "scenario": "stop_and_go",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "timing fault",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "child accel above assumed": false,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "timing fault": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 339,
+  "seed": 15000339,
+  "scenario": "falls",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "map error": false
+  },
+  "sufficient_alone": [
+   "blade slower than assumed",
+   "map error"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 429,
+  "seed": 15000429,
+  "scenario": "stop_and_go",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "blade slower than assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "blade slower than assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 463,
+  "seed": 15000463,
+  "scenario": "stop_and_go",
+  "violations": [
+   "child accel above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": false,
+   "blade slower than assumed": true,
+   "braking below assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "child accel above assumed",
+   "braking below assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 504,
+  "seed": 15000504,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": true,
+  "class_with_all_assumptions_restored": "a_unavoidable",
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": false,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": true,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "child accel above assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 711,
+  "seed": 15000711,
+  "scenario": "dart",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "blade slower than assumed": true,
+   "braking below assumed": true,
+   "noise above assumed": true,
+   "map error": false
+  },
+  "sufficient_alone": [
+   "map error"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 747,
+  "seed": 15000747,
+  "scenario": "runs_at",
+  "violations": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 764,
+  "seed": 15000764,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child accel above assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 770,
+  "seed": 15000770,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "child accel above assumed": false,
+   "latency above assumed": false,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 860,
+  "seed": 15000860,
+  "scenario": "zigzag",
+  "violations": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "blade cut-off delayed/failed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 960,
+  "seed": 15000960,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed",
+   "timing fault"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": true,
+   "braking below assumed": true,
+   "timing fault": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 989,
+  "seed": 15000989,
+  "scenario": "runs_at",
+  "violations": [
+   "child accel above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 1022,
+  "seed": 15001022,
+  "scenario": "falls",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "latency above assumed": false,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "noise above assumed": true,
+   "map error": false
+  },
+  "sufficient_alone": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "map error"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 1038,
+  "seed": 15001038,
+  "scenario": "stop_and_go",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 1051,
+  "seed": 15001051,
+  "scenario": "falls",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "latency above assumed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "child faster than assumed",
+   "latency above assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 1205,
+  "seed": 15001205,
+  "scenario": "hidden_adult",
+  "violations": [
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 1391,
+  "seed": 15001391,
+  "scenario": "falls",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 1493,
+  "seed": 15001493,
+  "scenario": "dart",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": false,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": false,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "latency above assumed",
+   "blade cut-off delayed/failed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 1494,
+  "seed": 15001494,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 1592,
+  "seed": 15001592,
+  "scenario": "dart",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 1631,
+  "seed": 15001631,
+  "scenario": "dart",
+  "violations": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": false,
+   "braking below assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade cut-off delayed/failed",
+   "braking below assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 1722,
+  "seed": 15001722,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 1747,
+  "seed": 15001747,
+  "scenario": "runs_at",
+  "violations": [
+   "child accel above assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 1756,
+  "seed": 15001756,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 2052,
+  "seed": 15002052,
+  "scenario": "stop_and_go",
+  "violations": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": true,
+   "braking below assumed": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 2145,
+  "seed": 15002145,
+  "scenario": "dart",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "timing fault",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "child accel above assumed": true,
+   "latency above assumed": false,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": true,
+   "timing fault": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "child faster than assumed",
+   "latency above assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 2152,
+  "seed": 15002152,
+  "scenario": "runs_at",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 2163,
+  "seed": 15002163,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "timing fault",
+   "noise above assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "timing fault": true,
+   "noise above assumed": true,
+   "map error": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 2172,
+  "seed": 15002172,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "timing fault",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "timing fault": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "child faster than assumed",
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 2298,
+  "seed": 15002298,
+  "scenario": "runs_at",
+  "violations": [
+   "child faster than assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "child faster than assumed",
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 2437,
+  "seed": 15002437,
+  "scenario": "stop_and_go",
+  "violations": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "timing fault",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": false,
+   "latency above assumed": false,
+   "blade slower than assumed": true,
+   "timing fault": false,
+   "noise above assumed": false
+  },
+  "sufficient_alone": [
+   "child accel above assumed",
+   "latency above assumed",
+   "timing fault",
+   "noise above assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 2534,
+  "seed": 15002534,
+  "scenario": "falls",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "child accel above assumed": false,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": false,
+   "braking below assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 2541,
+  "seed": 15002541,
+  "scenario": "stop_and_go",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 2700,
+  "seed": 15002700,
+  "scenario": "dart",
+  "violations": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "timing fault",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": false,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "timing fault": true,
+   "noise above assumed": false
+  },
+  "sufficient_alone": [
+   "child accel above assumed",
+   "blade slower than assumed",
+   "noise above assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 2729,
+  "seed": 15002729,
+  "scenario": "runs_at",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "timing fault",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "child accel above assumed": true,
+   "latency above assumed": false,
+   "blade slower than assumed": true,
+   "timing fault": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "child faster than assumed",
+   "latency above assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 2791,
+  "seed": 15002791,
+  "scenario": "runs_at",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 2856,
+  "seed": 15002856,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 2885,
+  "seed": 15002885,
+  "scenario": "runs_at",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "child accel above assumed": true,
+   "blade slower than assumed": true,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "child faster than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 3093,
+  "seed": 15003093,
+  "scenario": "zigzag",
+  "violations": [
+   "child faster than assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "blade slower than assumed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "child faster than assumed",
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 3094,
+  "seed": 15003094,
+  "scenario": "falls",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "timing fault"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": true,
+   "timing fault": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 3134,
+  "seed": 15003134,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "blade slower than assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "child accel above assumed": true,
+   "blade slower than assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "child faster than assumed",
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 3153,
+  "seed": 15003153,
+  "scenario": "dart",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 3207,
+  "seed": 15003207,
+  "scenario": "falls",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 3317,
+  "seed": 15003317,
+  "scenario": "dart",
+  "violations": [
+   "blade slower than assumed",
+   "braking below assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "map error": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 3385,
+  "seed": 15003385,
+  "scenario": "falls",
+  "violations": [
+   "child faster than assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "child faster than assumed",
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 3411,
+  "seed": 15003411,
+  "scenario": "runs_at",
+  "violations": [
+   "latency above assumed",
+   "blade slower than assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 3520,
+  "seed": 15003520,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "child faster than assumed",
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 3557,
+  "seed": 15003557,
+  "scenario": "runs_at",
+  "violations": [
+   "child faster than assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "blade slower than assumed": true,
+   "braking below assumed": true,
+   "noise above assumed": true,
+   "map error": false
+  },
+  "sufficient_alone": [
+   "map error"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 3584,
+  "seed": 15003584,
+  "scenario": "crossing",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade cut-off delayed/failed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": false,
+   "blade cut-off delayed/failed": false
+  },
+  "sufficient_alone": [
+   "latency above assumed",
+   "blade cut-off delayed/failed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 3698,
+  "seed": 15003698,
+  "scenario": "dart",
+  "violations": [
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": true,
+  "class_with_all_assumptions_restored": "b_perception_told_too_late",
+  "harm_with_one_restored": {
+   "latency above assumed": false,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": true,
+   "braking below assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "latency above assumed",
+   "braking below assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 3944,
+  "seed": 15003944,
+  "scenario": "crossing",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade cut-off delayed/failed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 4038,
+  "seed": 15004038,
+  "scenario": "dart",
+  "violations": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "noise above assumed": true,
+   "map error": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 4221,
+  "seed": 15004221,
+  "scenario": "stop_and_go",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "latency above assumed": false,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": true,
+   "braking below assumed": false
+  },
+  "sufficient_alone": [
+   "latency above assumed",
+   "braking below assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 4271,
+  "seed": 15004271,
+  "scenario": "runs_at",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "braking below assumed": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 4352,
+  "seed": 15004352,
+  "scenario": "dart",
+  "violations": [
+   "child faster than assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 4640,
+  "seed": 15004640,
+  "scenario": "stop_and_go",
+  "violations": [
+   "child faster than assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "blade slower than assumed": false,
+   "blade cut-off delayed/failed": false,
+   "braking below assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 4660,
+  "seed": 15004660,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "noise above assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": false,
+   "noise above assumed": true,
+   "map error": false
+  },
+  "sufficient_alone": [
+   "blade cut-off delayed/failed",
+   "map error"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 4661,
+  "seed": 15004661,
+  "scenario": "dart",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": true,
+   "braking below assumed": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 4965,
+  "seed": 15004965,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": false,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "child accel above assumed",
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 5249,
+  "seed": 15005249,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "latency above assumed": false,
+   "blade slower than assumed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "latency above assumed",
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 5270,
+  "seed": 15005270,
+  "scenario": "runs_at",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "map error": false
+  },
+  "sufficient_alone": [
+   "map error"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 5577,
+  "seed": 15005577,
+  "scenario": "runs_at",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "child accel above assumed": true,
+   "latency above assumed": true
+  },
+  "sufficient_alone": [
+   "child faster than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 5598,
+  "seed": 15005598,
+  "scenario": "dart",
+  "violations": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 5599,
+  "seed": 15005599,
+  "scenario": "runs_at",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 5621,
+  "seed": 15005621,
+  "scenario": "dart",
+  "violations": [
+   "child accel above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed",
+   "braking below assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 5724,
+  "seed": 15005724,
+  "scenario": "runs_at",
+  "violations": [
+   "child accel above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "map error": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 5933,
+  "seed": 15005933,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 6083,
+  "seed": 15006083,
+  "scenario": "runs_at",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 6147,
+  "seed": 15006147,
+  "scenario": "stop_and_go",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "braking below assumed": true,
+   "noise above assumed": true,
+   "map error": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 6286,
+  "seed": 15006286,
+  "scenario": "dart",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "timing fault"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "braking below assumed": true,
+   "timing fault": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 6417,
+  "seed": 15006417,
+  "scenario": "stop_and_go",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "child accel above assumed": false,
+   "latency above assumed": false,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "noise above assumed": true,
+   "map error": true
+  },
+  "sufficient_alone": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 6741,
+  "seed": 15006741,
+  "scenario": "falls",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "latency above assumed": false,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": false
+  },
+  "sufficient_alone": [
+   "latency above assumed",
+   "blade cut-off delayed/failed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 7162,
+  "seed": 15007162,
+  "scenario": "stop_and_go",
+  "violations": [
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed",
+   "noise above assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": true,
+  "class_with_all_assumptions_restored": "a_unavoidable",
+  "harm_with_one_restored": {
+   "latency above assumed": false,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": true,
+   "braking below assumed": true,
+   "noise above assumed": true,
+   "map error": true
+  },
+  "sufficient_alone": [
+   "latency above assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 7165,
+  "seed": 15007165,
+  "scenario": "runs_at",
+  "violations": [
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": true,
+   "braking below assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "braking below assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 7205,
+  "seed": 15007205,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "map error": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 7406,
+  "seed": 15007406,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "timing fault",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "timing fault": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 7753,
+  "seed": 15007753,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child accel above assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 7789,
+  "seed": 15007789,
+  "scenario": "runs_at",
+  "violations": [
+   "latency above assumed",
+   "blade slower than assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 7912,
+  "seed": 15007912,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 7934,
+  "seed": 15007934,
+  "scenario": "dart",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade cut-off delayed/failed": true,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 7960,
+  "seed": 15007960,
+  "scenario": "runs_at",
+  "violations": [
+   "latency above assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "latency above assumed": false,
+   "braking below assumed": false
+  },
+  "sufficient_alone": [
+   "latency above assumed",
+   "braking below assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 8291,
+  "seed": 15008291,
+  "scenario": "falls",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": false,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "latency above assumed",
+   "blade cut-off delayed/failed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 8323,
+  "seed": 15008323,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "noise above assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "noise above assumed": true,
+   "map error": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 8359,
+  "seed": 15008359,
+  "scenario": "hidden_adult",
+  "violations": [
+   "blade slower than assumed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "blade slower than assumed": false,
+   "braking below assumed": true,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 8523,
+  "seed": 15008523,
+  "scenario": "falls",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 8811,
+  "seed": 15008811,
+  "scenario": "hidden_adult",
+  "violations": [
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "blade cut-off delayed/failed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 8816,
+  "seed": 15008816,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "noise above assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": false,
+   "latency above assumed": false,
+   "blade slower than assumed": false,
+   "noise above assumed": true,
+   "map error": true
+  },
+  "sufficient_alone": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 8843,
+  "seed": 15008843,
+  "scenario": "dart",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 8929,
+  "seed": 15008929,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "braking below assumed": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 8957,
+  "seed": 15008957,
+  "scenario": "hidden_adult",
+  "violations": [
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": true,
+   "braking below assumed": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "braking below assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 9008,
+  "seed": 15009008,
+  "scenario": "hidden_adult",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": true,
+   "braking below assumed": false
+  },
+  "sufficient_alone": [
+   "braking below assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 9576,
+  "seed": 15009576,
+  "scenario": "stands_still",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "timing fault",
+   "noise above assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "braking below assumed": true,
+   "timing fault": false,
+   "noise above assumed": true
+  },
+  "sufficient_alone": [
+   "timing fault"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 9602,
+  "seed": 15009602,
+  "scenario": "dart",
+  "violations": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "braking below assumed": true
+  },
+  "sufficient_alone": [
+   "blade slower than assumed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 9649,
+  "seed": 15009649,
+  "scenario": "dart",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": true,
+   "braking below assumed": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 9662,
+  "seed": 15009662,
+  "scenario": "dart",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed",
+   "timing fault"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "braking below assumed": true,
+   "timing fault": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 9708,
+  "seed": 15009708,
+  "scenario": "dart",
+  "violations": [
+   "child faster than assumed",
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed",
+   "braking below assumed",
+   "noise above assumed",
+   "map error"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": true,
+   "child accel above assumed": true,
+   "latency above assumed": false,
+   "blade slower than assumed": true,
+   "blade cut-off delayed/failed": false,
+   "braking below assumed": true,
+   "noise above assumed": true,
+   "map error": true
+  },
+  "sufficient_alone": [
+   "latency above assumed",
+   "blade cut-off delayed/failed"
+  ]
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 9740,
+  "seed": 15009740,
+  "scenario": "runs_at",
+  "violations": [
+   "child accel above assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "braking below assumed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child accel above assumed": true,
+   "latency above assumed": true,
+   "blade slower than assumed": true,
+   "braking below assumed": true
+  },
+  "sufficient_alone": []
+ },
+ {
+  "controller": "pcbf_tight",
+  "idx": 9849,
+  "seed": 15009849,
+  "scenario": "zigzag",
+  "violations": [
+   "child faster than assumed",
+   "latency above assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed"
+  ],
+  "harm_reproduced": true,
+  "harm_with_all_assumptions_restored": false,
+  "class_with_all_assumptions_restored": null,
+  "harm_with_one_restored": {
+   "child faster than assumed": false,
+   "latency above assumed": true,
+   "blade slower than assumed": false,
+   "blade cut-off delayed/failed": false
+  },
+  "sufficient_alone": [
+   "child faster than assumed",
+   "blade slower than assumed",
+   "blade cut-off delayed/failed"
+  ]
+ }
+]

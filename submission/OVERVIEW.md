@@ -21,6 +21,7 @@
 | Fixed stop at 8 m | 0.3% (95% CI 0.2-0.5%, n = 5000) |
 | Ordinary (non-predictive) CBF | 100.0% (95% CI 99.9-100.0%, n = 5000) |
 | **Predictive CBF** | **0.0% (95% CI 0.0-0.1%, n = 5000)** |
+| **Predictive CBF, tight reach (new)** | **0.0% (95% CI 0.0-0.1%, n = 5000)** |
 
 * **Sudden dart:** predictive CBF harm 0.0% (95% CI 0.0-0.1%, n = 5000).
 * **A well-chosen fixed stop does almost as well at the defaults** (8 m above). **When conditions move away from the defaults,** a fixed stop distance breaks first. With a child at 4.5 m/s, the 8 m stop gives 100.0% harm against 0.0% for the predictive CBF.
@@ -30,6 +31,6 @@
 
 * **Child first seen 3-6 m away:** 87.9% (95% CI 86.9-88.7%, n = 5000) harm. Most of these trials are physically unavoidable for any controller.
 * **Sensor stuck but reporting healthy:** 100.0% (95% CI 99.9-100.0%, n = 5000) harm with one sensor, 50.8% (95% CI 49.5-52.2%, n = 5000) with a second, different sensor.
-* **Child passing 2.5-8 m away:** the mower stops unnecessarily 100.0% of the time.
+* **Child passing nearby:** the original filter stopped for 100.0% of children passing 2.5-8 m away. The tighter variant (RESULTS §9) fixes two causes: a flaw in the decay condition and a bug in the exit rule. In a grid of children passing 3-12 m away, stops for children who were never in danger fall from 49.6% to 28.0% with the 1.5 s blade, and from 60.8% to 0.6% with a 0.5 s blade, with no harm in either filter's run-at, dart or pass-then-turn tests. With the 1.5 s blade, children passing 5-7 m away still stop it: the 0.15 s latency and the guaranteed velocity error leave no room. The price: in the randomized test with broken assumptions, the new filter harmed in 52 trials where the original did not (and 5 the other way round). The original filter's extra caution was also a margin against wrong assumptions.
 
-**The biggest levers are physical.** Blade stop time dominates harm: at 2 s instead of the assumed 1.5 s, predictive-CBF harm is 7.4%; at 3 s, 63.6%. Unneeded stops need both a faster blade brake and better handling of children who leave sensor range: together they cut stops for a passing child from 100.0% to 62.5% in simulation.
+**The biggest levers are physical.** Blade stop time dominates both harm and unneeded stops. At 2 s instead of the assumed 1.5 s, predictive-CBF harm is 7.4%; at 3 s, 63.6%. A 0.5 s blade brake is what makes near-zero unneeded stops possible.

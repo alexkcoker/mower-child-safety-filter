@@ -23,7 +23,8 @@ from mowersafe.experiments.suites import (ABLATIONS, CONTROLLERS, MAIN, MAIN_NAM
 CNAME = {"none": "No filter", "fixed3": "Fixed stop 3 m", "fixed5": "Fixed stop 5 m",
          "fixed8": "Fixed stop 8 m", "cbf_plain": "Plain CBF", "pcbf": "Predictive CBF (1 sensor)",
          "pcbf2": "Predictive CBF (2 sensors)", "pcbf_no_noise": "PCBF - no noise margin",
-         "pcbf_no_latency": "PCBF - no latency comp.", "pcbf_no_accel": "PCBF - no accel bound"}
+         "pcbf_no_latency": "PCBF - no latency comp.", "pcbf_no_accel": "PCBF - no accel bound",
+         "pcbf_tight": "Predictive CBF, tight reach (new)"}
 COLOR = {"pcbf": "#257de0", "fixed3": "#f47230", "pcbf2": "#00b894", "fixed5": "#f2a600",
          "fixed8": "#ee7fac", "cbf_plain": "#6a4ce2", "none": "#9c9c9c",
          "pcbf_no_noise": "#008a17", "pcbf_no_latency": "#ec4647", "pcbf_no_accel": "#666666"}
@@ -159,6 +160,247 @@ def class_counts(cls_rows, keys):
     return out
 
 
+NCOL = {"pcbf": "#257de0", "pcbf_tight": "#f47230"}   # validated pair (slots 1, 2); used only in these charts
+NMARK = {"pcbf": "o", "pcbf_tight": "D"}
+
+
+def nuis_stats(rs):
+    n = len(rs)
+    fstop = [r for r in rs if r["stop_reason"] == "STOP_NO_SAFE_OPTION"]
+    lab = collections.Counter(r["stop_hindsight"] for r in fstop)
+    other = sum(1 for r in rs if r["stopped"] and r["stop_reason"] != "STOP_NO_SAFE_OPTION")
+    lead = [r["t_danger_lead"] for r in fstop if r["stop_hindsight"] == "needed_later" and r["t_danger_lead"] is not None]
+    kept = sum(1 for r in rs if r["modified_steps"] > 0 and not r["stopped"])
+    return {"n": n, "harm": rate(sum(1 for r in rs if r["harm"]), n),
+            "stopped": rate(sum(1 for r in rs if r["stopped"]), n),
+            "unneeded": rate(lab["unneeded"], n), "needed_now": rate(lab["needed_now"], n),
+            "needed_later": rate(lab["needed_later"], n), "mismatch": lab["mismatch"],
+            "episode_end": lab["episode_end"],
+            "unlabelled": lab[""], "other_stops": other, "lead_med": pct(lead, 50), "lead_p95": pct(lead, 95),
+            "kept_going_after_steering": kept}
+
+
+def nuisance_section(raw, fig, S, T):
+    """Unneeded stops (RESULTS section 9). Labels: needed_now = someone in
+    danger at the stop; needed_later = with the stop skipped and mowing
+    continued, someone came into danger; unneeded = nobody ever did."""
+    from mowersafe.experiments.suites import (NUIS_BLADES, NUIS_CONTROLLERS, NUIS_OFFSETS, NUIS_SPEEDS,
+                                              nuisance_whatifs)
+    p = os.path.join(raw, "nuisance.jsonl.gz")
+    if not os.path.exists(p):
+        return
+    rows = load(p)
+    sp = os.path.join(os.path.dirname(raw), "stopping_distance.json")
+    if os.path.exists(sp):
+        st = json.load(open(sp))
+        S["stopping"] = st
+        L = ["| Blade stop (s) | Mower harmless after (s) | Mower braking distance (m) | Person | In danger within (m, truth) | Current filter stops at (m) | New filter stops at (m) |",
+             "|---|---|---|---|---|---|---|"]
+        for r in st:
+            L.append(f"| {r['blade_s']} | {r['hazard_s']} | {r['mower_stop_m']} | {r['person']} | {r['danger_m']} | "
+                     f"{r['trigger_pcbf_m']} | {r['trigger_pcbf_tight_m']} |")
+        T["stopping_distance"] = "\n".join(L)
+    vp = os.path.join(os.path.dirname(raw), "velocity_window.json")
+    if os.path.exists(vp):
+        vw = json.load(open(vp))
+        S["velocity_window"] = {str(r["window_s"]): r for r in vw}
+        L = ["| Velocity window (s) | Readings | Noise term k·sigma_v (m/s) | Lag term a_max·window/2 (m/s) | Guaranteed error e_v (m/s) |",
+             "|---|---|---|---|---|"]
+        for r in vw:
+            L.append(f"| {r['window_s']} | {r['readings']} | {r['noise_term']} | {r['lag_term']} | {r['e_v']} |")
+        T["velocity_window"] = "\n".join(L)
+    g = collections.defaultdict(list)
+    for r in rows:
+        g[(r["suite"], r["scenario"], r["controller"], str(r.get("value")), str(r.get("factor")),
+           str(r.get("case")))].append(r)
+    N = {}
+    # grid, aggregated over speeds (per offset) and over everything (per blade)
+    for sc in ("passes", "pass_turn"):
+        for c in NUIS_CONTROLLERS:
+            for tb in NUIS_BLADES:
+                allr = []
+                for off in NUIS_OFFSETS:
+                    rs = [r for v in NUIS_SPEEDS for r in g[("nuis_grid", sc, c, str(tb), str(off), str(v))]]
+                    allr += rs
+                    N[f"grid|{sc}|{c}|{tb}|{off}"] = nuis_stats(rs)
+                    for v in NUIS_SPEEDS:
+                        N[f"cell|{sc}|{c}|{tb}|{off}|{v}"] = nuis_stats(g[("nuis_grid", sc, c, str(tb), str(off), str(v))])
+                N[f"grid|{sc}|{c}|{tb}|all"] = nuis_stats(allr)
+                inr = [r for r in allr if r["factor"] <= 10]
+                N[f"grid|{sc}|{c}|{tb}|in_range"] = nuis_stats(inr)
+                fst = [r for r in allr if r["stop_hindsight"] == "unneeded"]
+                N[f"cause|{sc}|{c}|{tb}"] = {"n": len(fst),
+                                              "primary": dict(collections.Counter(r["stop_cause"] for r in fst)),
+                                              "flags": dict(collections.Counter(r["stop_cause_flags"] for r in fst)),
+                                              "limit": dict(collections.Counter(r["stop_limit"] for r in fst)),
+                                              "vel_known": sum(1 for r in fst if r["stop_vel_valid"])}
+    for sc in ("runs_at", "dart", "pass_turn"):
+        for c in NUIS_CONTROLLERS:
+            for tb in NUIS_BLADES:
+                N[f"harm|{sc}|{c}|{tb}"] = nuis_stats(g[("nuis_harm", sc, c, str(tb), "None", "None")])
+    for name in nuisance_whatifs():
+        allr = []
+        for off in NUIS_OFFSETS:
+            rs = [r for v in NUIS_SPEEDS for r in g[("nuis_whatif_grid", "passes", "pcbf_tight", str(v), str(off), name)]]
+            allr += rs
+            N[f"whatif_grid|{name}|{off}"] = nuis_stats(rs)
+        N[f"whatif_grid|{name}|all"] = nuis_stats(allr)
+        for sc in ("runs_at", "dart", "pass_turn"):
+            N[f"whatif_harm|{name}|{sc}"] = nuis_stats(g[("nuis_whatif_harm", sc, "pcbf_tight", "None", "None", name)])
+    S["nuis"] = N
+    S["trials"]["nuisance"] = len(rows)
+
+    # tables
+    L = []
+    for tb in NUIS_BLADES:
+        L += [f"**Blade stops in {tb} s** (children passing, n = {N[f'grid|passes|pcbf|{tb}|3']['n']} per offset per "
+              "controller, 4 speeds pooled; same seeds for both)", "",
+              "| Passing distance (m) | Unneeded stops, current | Unneeded stops, new | Needed stops (later), current | Needed stops (later), new | Harm, current | Harm, new |",
+              "|---|---|---|---|---|---|---|"]
+        for off in NUIS_OFFSETS:
+            a_, b_ = N[f"grid|passes|pcbf|{tb}|{off}"], N[f"grid|passes|pcbf_tight|{tb}|{off}"]
+            L.append(f"| {off} | {fr(a_['unneeded'])} | {fr(b_['unneeded'])} | {fr(a_['needed_later'], 0)} | "
+                     f"{fr(b_['needed_later'], 0)} | {fr(a_['harm'])} | {fr(b_['harm'])} |")
+        L.append("")
+    T["nuisance_grid"] = "\n".join(L)
+    L = ["| Passing distance (m) | " + " | ".join(f"{v:g} m/s" for v in NUIS_SPEEDS) + " |",
+         "|---|" + "---|" * len(NUIS_SPEEDS)]
+    for off in NUIS_OFFSETS:
+        L.append(f"| {off} | " + " | ".join(
+            f"{100*N[f'cell|passes|pcbf|1.5|{off}|{v}']['unneeded']['p']:.0f}% → {100*N[f'cell|passes|pcbf_tight|1.5|{off}|{v}']['unneeded']['p']:.0f}%"
+            for v in NUIS_SPEEDS) + " |")
+    T["nuisance_speed"] = "\n".join(L)
+    L = ["| Test | Blade stop (s) | Harm, current [95% CI] | Harm, new [95% CI] | n per controller | Stopped, current | Stopped, new |",
+         "|---|---|---|---|---|---|---|"]
+    names = {"runs_at": "Runs at mower", "dart": "Sudden turn (dart)", "pass_turn": "Passes, then turns at the mower"}
+    for sc in ("runs_at", "dart", "pass_turn"):
+        for tb in NUIS_BLADES:
+            a_, b_ = N[f"harm|{sc}|pcbf|{tb}"], N[f"harm|{sc}|pcbf_tight|{tb}"]
+            L.append(f"| {names[sc]} | {tb} | {fr(a_['harm'], 2)} | {fr(b_['harm'], 2)} | {a_['n']} | "
+                     f"{fr(a_['stopped'])} | {fr(b_['stopped'])} |")
+    for tb in NUIS_BLADES:
+        a_, b_ = N[f"grid|pass_turn|pcbf|{tb}|all"], N[f"grid|pass_turn|pcbf_tight|{tb}|all"]
+        L.append(f"| Passes at 3-12 m, then turns (grid) | {tb} | {fr(a_['harm'], 2)} | {fr(b_['harm'], 2)} | {a_['n']} | "
+                 f"{fr(a_['stopped'])} | {fr(b_['stopped'])} |")
+    T["nuisance_harm"] = "\n".join(L)
+    L = ["| Cause (primary) | " + " | ".join(f"current, {tb} s | new, {tb} s" for tb in NUIS_BLADES) + " |",
+         "|---|" + "---|" * (2 * len(NUIS_BLADES))]
+    causes = ["decay condition", "coasting", "latency", "noise margin", "speed bound", "acceleration bound", ""]
+    for cz in causes:
+        cells = []
+        for tb in NUIS_BLADES:
+            for c in NUIS_CONTROLLERS:
+                e = N[f"cause|passes|{c}|{tb}"]
+                cells.append(f"{e['primary'].get(cz, 0)}")
+        L.append(f"| {cz or '(not attributed)'} | " + " | ".join(cells) + " |")
+    L.append("| **unneeded stops** | " + " | ".join(str(N[f"cause|passes|{c}|{tb}"]["n"]) for tb in NUIS_BLADES
+                                                     for c in NUIS_CONTROLLERS) + " |")
+    T["nuisance_causes"] = "\n".join(L)
+    L = ["| Variant (new filter, blade 1.5 s) | Unneeded stops, passing grid | Harm, runs at | Harm, dart | Harm, passes then turns |",
+         "|---|---|---|---|---|"]
+    base = (f"| As designed | {fr(N['grid|passes|pcbf_tight|1.5|all']['unneeded'])} | "
+            f"{fr(N['harm|runs_at|pcbf_tight|1.5']['harm'], 2)} | {fr(N['harm|dart|pcbf_tight|1.5']['harm'], 2)} | "
+            f"{fr(N['harm|pass_turn|pcbf_tight|1.5']['harm'], 2)} |")
+    L.append(base)
+    for name in nuisance_whatifs():
+        L.append(f"| {name} | {fr(N[f'whatif_grid|{name}|all']['unneeded'])} | "
+                 f"{fr(N[f'whatif_harm|{name}|runs_at']['harm'], 2)} | {fr(N[f'whatif_harm|{name}|dart']['harm'], 2)} | "
+                 f"{fr(N[f'whatif_harm|{name}|pass_turn']['harm'], 2)} |")
+    T["nuisance_whatif"] = "\n".join(L)
+
+    # chart: unneeded stops vs passing distance, one panel per blade time
+    fig_, axes = plt.subplots(1, len(NUIS_BLADES), figsize=(10.5, 3.4), sharey=True, dpi=150)
+    for ax, tb in zip(axes, NUIS_BLADES):
+        for c in NUIS_CONTROLLERS:
+            ys = [N[f"grid|passes|{c}|{tb}|{o}"]["unneeded"] for o in NUIS_OFFSETS]
+            y = [100 * e["p"] for e in ys]
+            ax.fill_between(NUIS_OFFSETS, [100 * e["lo"] for e in ys], [100 * e["hi"] for e in ys],
+                            color=NCOL[c], alpha=0.15, linewidth=0)
+            ax.plot(NUIS_OFFSETS, y, color=NCOL[c], marker=NMARK[c], markersize=4, linewidth=2,
+                    label="current filter" if c == "pcbf" else "new filter")
+        ax.axvline(10, color="#bbbbbb", linewidth=1, linestyle=":")
+        ax.text(10.15, 92, "sensor\nrange", color=TEXT2, fontsize=7, va="top")
+        style(ax, f"Blade stops in {tb} s", "Passing distance (m)", "Unneeded stops (%)" if tb == NUIS_BLADES[0] else "")
+        ax.set_ylim(-3, 103)
+        ax.set_xticks(NUIS_OFFSETS)
+    axes[0].legend(frameon=False, fontsize=8, loc="center left")
+    fig_.text(0.01, 0.005, "Simulation only. A stop is unneeded if, with the stop skipped and mowing continued, no child ever came "
+              "into danger (both speed and acceleration limits). Bands: 95% Wilson CI.", fontsize=7, color=TEXT2)
+    fig_.tight_layout(rect=(0, 0.04, 1, 1))
+    fig_.savefig(os.path.join(fig, "unneeded_by_offset.png"))
+    plt.close(fig_)
+
+
+def tight_section(raw, S, T):
+    """The new filter on the main, day-4 and combined suites (same seeds)."""
+    p = os.path.join(raw, "tight.jsonl.gz")
+    if not os.path.exists(p):
+        return
+    tr = load(p)
+    S["trials"]["tight"] = len(tr)
+    out = {}
+    main_rows = [r for r in load(os.path.join(raw, "main.jsonl.gz")) if r["controller"] in ("none", "pcbf", "fixed8")]
+    m = summarize(main_rows + [r for r in tr if r["suite"] == "main"], ["scenario"])
+    L = ["| Scenario | Harm, current [95% CI] | Harm, new [95% CI] | Unneeded stops, current | Unneeded stops, new | Unneeded stops, fixed 8 m |",
+         "|---|---|---|---|---|---|"]
+    for sc in MAIN:
+        a_, b_, f_ = m[(sc, "pcbf")], m[(sc, "pcbf_tight")], m[(sc, "fixed8")]
+        out[f"main|{sc}|pcbf"], out[f"main|{sc}|pcbf_tight"] = a_, b_
+        L.append(f"| {MAIN_NAMES[sc]} | {fr(a_['harm'], 2)} | {fr(b_['harm'], 2)} | {fr(a_['unneeded'])} | "
+                 f"{fr(b_['unneeded'])} | {fr(f_['unneeded'])} |")
+    T["tight_main"] = "\n".join(L)
+    from mowersafe.experiments.suites import day4_cases
+    d4_rows = [r for r in load(os.path.join(raw, "day4.jsonl.gz")) if r["controller"] in ("none", "pcbf", "pcbf2")]
+    d4 = summarize(d4_rows + [r for r in tr if r["suite"] == "day4"], ["case"])
+    L = ["| Case | Harm or no-go entry, current | Harm or no-go entry, new | Stopped, current | Stopped, new |",
+         "|---|---|---|---|---|"]
+    for case in day4_cases():
+        a_, b_ = d4[(case, "pcbf")], d4[(case, "pcbf_tight")]
+        out[f"day4|{case}|pcbf"], out[f"day4|{case}|pcbf_tight"] = a_, b_
+        L.append(f"| {case} | {fr(a_['hit'])} | {fr(b_['hit'])} | {fr(a_['stopped'])} | {fr(b_['stopped'])} |")
+    T["tight_day4"] = "\n".join(L)
+    cb_rows = [r for r in load(os.path.join(raw, "combined.jsonl.gz")) if r["controller"] in ("none", "pcbf")]
+    cs = summarize(cb_rows + [r for r in tr if r["suite"] == "combined"], [])
+    out["combined|pcbf"], out["combined|pcbf_tight"] = cs[("pcbf",)], cs[("pcbf_tight",)]
+    # paired on the same trial: newly harmed / newly safe, and whether any
+    # filter assumption was violated in the newly harmed trials
+    old_h = {r["idx"]: r["harm"] for r in cb_rows if r["controller"] == "pcbf"}
+    worse = [r["idx"] for r in tr if r["suite"] == "combined" and r["harm"] and not old_h[r["idx"]]]
+    better = [r["idx"] for r in tr if r["suite"] == "combined" and not r["harm"] and old_h[r["idx"]]]
+    wv = collections.Counter()
+    within = 0
+    for i in worse:
+        v = assumption_violations(sample_combined(int(i)))
+        within += not v
+        for x in v:
+            wv[x] += 1
+    out["combined_paired"] = {"newly_harmed": len(worse), "newly_safe": len(better),
+                              "newly_harmed_within_assumptions": within, "violations": dict(wv)}
+    cp = os.path.join(raw, "tight_classes.json")
+    cl = json.load(open(cp)) if os.path.exists(cp) else []
+    out["combined_classes"] = dict(collections.Counter(c["class"] for c in cl if c["suite"] == "combined"))
+    out["main_classes"] = {sc: dict(collections.Counter(c["class"] for c in cl if c["suite"] == "main"
+                                                          and c.get("scenario") == sc)) for sc in MAIN}
+    ip = os.path.join(raw, "tight_c_investigation.json")
+    inv = json.load(open(ip)) if os.path.exists(ip) else []
+    persist = [r for r in inv if r["harm_with_all_assumptions_restored"]]
+    out["c_investigation"] = {
+        "n": len(inv), "reproduced": sum(r["harm_reproduced"] for r in inv),
+        "removed_by_restoring_all": sum(not r["harm_with_all_assumptions_restored"] for r in inv),
+        "persist_after_restoring_all": len(persist),
+        "persist_classes": dict(collections.Counter(r["class_with_all_assumptions_restored"] for r in persist)),
+        "persist_still_c": [r for r in persist if r["class_with_all_assumptions_restored"] == "c_filter"]}
+    old = collections.Counter(c["class"] for c in json.load(open(os.path.join(raw, "combined_classes.json")))
+                              if c["controller"] == "pcbf")
+    L = ["| Controller | Harm [95% CI] | (a) unavoidable | (b) never told | (b) told too late | (c) filter |",
+         "|---|---|---|---|---|---|"]
+    for c, cc in (("pcbf", old), ("pcbf_tight", collections.Counter(out["combined_classes"]))):
+        L.append(f"| {CNAME[c]} | {fr(cs[(c,)]['harm'])} | {cc['a_unavoidable']} | {cc['b_perception_never_told']} | "
+                 f"{cc['b_perception_told_too_late']} | {cc['c_filter']} |")
+    T["tight_combined"] = "\n".join(L)
+    S["tight"] = out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default="results")
@@ -170,7 +412,7 @@ def main():
     S = {"note": "All values are simulation results generated by scripts/run_all.py."}
     import gzip
     S["trials"] = {}
-    for nm in ("main", "range", "day4", "sensor2", "ofat", "combined", "improve"):
+    for nm in ("main", "range", "day4", "sensor2", "ofat", "combined", "improve", "nuisance", "tight"):
         fp_ = os.path.join(raw, f"{nm}.jsonl.gz")
         if os.path.exists(fp_):
             with gzip.open(fp_, "rt") as fh:
@@ -388,6 +630,9 @@ def main():
                 il.append(f"| {case} | {tb} | {fr(a_['harm'])} | {fr(b_['harm'])} | {fr(a_['stopped'])} | {fr(b_['stopped'])} |")
         T["improve"] = "\n".join(il)
         S["improve"] = {f"{k[0]}|{k[1]}|{k[2]}": {"harm": v["harm"], "stopped": v["stopped"]} for k, v in isum.items()}
+
+    nuisance_section(raw, fig, S, T)
+    tight_section(raw, S, T)
 
     # ---------------- adversarial
     adv = json.load(open(os.path.join(raw, "adversarial.json")))

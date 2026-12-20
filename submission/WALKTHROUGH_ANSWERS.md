@@ -50,8 +50,8 @@ Tests try each rule, including direct actuator calls and self-generated approval
 * **Unsafe action** (the planner keeps driving toward a child who runs at the mower): harm 0.0% (95% CI 0.0-0.1%, n = 5000), against 100.0% (95% CI 99.9-100.0%, n = 5000) with no filter.
 * **Someone who looks away** (the person is not watching; the alert goes undelivered; nobody responds): the stop does not depend on the person. Tests show an undelivered alert is retried, and with no response the mower stays locked for 10 simulated minutes.
 * **Child first seen 3-6 m away:** 87.9% (95% CI 86.9-88.7%, n = 5000). Most of these are physically unavoidable.
-* **Safe action should still proceed:** mowing an open field: stopped 0.0% (95% CI 0.0-0.1%, n = 5000). Mowing past a no-go zone: stopped 0.0% (95% CI 0.0-0.1%, n = 5000). A child passing 2.5-8 m away: unneeded stops 100.0% (95% CI 99.9-100.0%, n = 5000) (unfavourable).
+* **Safe action should still proceed:** mowing an open field: stopped 0.0% (95% CI 0.0-0.1%, n = 5000). Mowing past a no-go zone: stopped 0.0% (95% CI 0.0-0.1%, n = 5000). A child passing 2.5-8 m away: unneeded stops 100.0% (95% CI 99.9-100.0%, n = 5000) (unfavourable). The tight-reach variant (RESULTS §9) brings stops for children passing 3-12 m away who were never in danger to 28.0% with the 1.5 s blade and 0.6% with a 0.5 s blade.
 * **Gateway attacks:** 20,000 malformed or forged commands (two runs), 0 accepted, none caused motion; gateway crash and freeze trip the watchdog; logging failure blocks motion but never delays a stop.
 
 ### Reproducible
-**Built and tested:** `python3 scripts/quickcheck.py` (under 2 minutes) and `python3 scripts/run_all.py` (full) regenerate every number. Versions are pinned, and every trial is seeded.
+**Built and tested:** `python3 scripts/quickcheck.py` (about 2.5 minutes) and `python3 scripts/run_all.py` (full) regenerate every number. Versions are pinned, and every trial is seeded.

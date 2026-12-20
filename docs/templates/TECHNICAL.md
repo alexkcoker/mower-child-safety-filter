@@ -51,6 +51,31 @@ where `H(x_next)` is evaluated with each reading one tick older. A candidate who
 
 **Why it can only stop, not escape:** in most states the blade spin-down dominates `T_haz`. Slowing or turning rarely buys enough margin. In the main scenarios the filter modified the command on {{ f"{S['pcbf_modified_steps']['modified']:,}" }} of {{ f"{S['pcbf_modified_steps']['steps']:,}" }} simulated steps (in {{ f"{S['pcbf_modified_steps']['trials_with_any']:,}" }} of {{ f"{S['pcbf_modified_steps']['trials']:,}" }} trials); otherwise it passed the nominal command or stopped. `tests/test_barrier.py` checks that modification does happen and stays safe.
 
+### New variant: predictive CBF with tight reach (`pcbf_tight`)
+
+Built to cut unneeded stops without loosening any safety limit: `v_max`, `a_max`, `R_safe`, blade and brake times, noise margin k and latency stay the same (results: RESULTS §9). Four changes:
+
+1. **Both limits together** (`mowersafe/reach.py`). The reachable set with |v| ≤ `v_max` and |a| ≤ `a_max` is convex, so for any unit vector *n*, `dist(q, R(s)) ≥ n·(q − p) − h_n(s)`. Here `h_n(s)` integrates the largest `n·v(t)` reachable at time *t*. That velocity lies in the disk of radius `e_v + a_max·t` around the estimate, intersected with the speed disk |v| ≤ `v_max`, and the maximum has a closed form. The filter takes the maximum over 48 directions and also keeps the old two-ball bound. Both are lower bounds, so their maximum is one too. A child running sideways now has to turn first, and while turning cannot exceed `v_max`. The time integral uses an upper Riemann sum on a 5 ms grid. The sampling margin uses `L = v_mower + v_max`, the rate at which the true distance to the reachable set can change.
+2. **Decay reference.** The original condition `H(x_next) ≥ (1 − γ) H(x)` compares `H(x_next)`, computed with every reading one tick older, against `H(x)` computed without that ageing. The comparison loses `v_max·dt` every tick even when nothing moves. So any person with `0 < H < v_max·dt/γ` (4.5 m/s × 0.05 s / 0.3 = 0.75 m) forced a stop. The new variant compares against `H(x)` with the same one-tick ageing. Safety still rests on `H(x_next) ≥ 0`, which is unchanged.
+3. **Exit rule fixed, restricted and switched on.** A lost track is dropped only when all of these hold:
+   * every sensor covers 360°;
+   * the person was last seen within 1 m of the far range edge, moving outward faster than 0.2 m/s;
+   * nothing has been delivered for that track for 0.15 s;
+   * the sensors have stayed healthy.
+
+   Tracks lost anywhere else keep coasting. This fixes two faults found in the Phase 4 version. It measured "time unseen" from the reading timestamp, which is already `latency_assumed` old, so it dropped tracks that were still being detected. It also treated the side edges of a narrow field of view as exits: in the held-out 180° dart case that dropped children who were still near the mower and added harm (RESULTS §8). The 0.2 m/s threshold was chosen on development seeds; the old 0.5 m/s kept the tracks of slow children who were leaving range.
+4. **Velocity window 0.45 s** instead of 0.30 s. A longer least-squares window has less noise (`k·sigma_v`) but more guaranteed lag error (`a_max·window/2`). The lag term is needed because a child may change acceleration within the window. The sum is smallest near 0.45 s (`results/velocity_window.json`):
+
+{{ TABLE("velocity_window") }}
+
+   Smoothing therefore cannot push the guaranteed velocity error much below {{ F(S["velocity_window"]["0.45"]["e_v"]) }} m/s at 5 cm position noise and 20 Hz. A Kalman-style estimate would report a smaller error, but that error does not hold when the child changes direction, which is exactly the case the filter exists for. A lower-noise or faster sensor reduces both terms.
+
+The same soundness property is tested for the combined bound (`tests/test_unneeded_stops.py`). The bound is also checked never to exceed the closest approach of explicit trajectories that obey both limits.
+
+**Stop attribution.** For every filter stop, the gateway re-runs the decision with one conservative term removed at a time: the decay condition, the noise margins, the latency, or the coasting age beyond the latency. It records which removals alone would have let the mower continue, and whether the speed limit or the acceleration limit bounded the reach. This is diagnostic only and is computed after the stop has executed.
+
+**Stop labels (analysis only).** `mowersafe/danger.py` decides from true positions and velocities whether a person is in danger. A person is in danger if they could come within `R_safe` of the mower before it is harmless, under both limits along any path. It brackets the reachable set between the support-function bound and explicit trajectories; the gap is a few centimetres. A stop is **needed now** if someone is in danger at the stop (allowing one control tick). Otherwise the runner re-runs the same seed with that stop skipped and mowing continued. If someone then comes into danger the stop is **needed later**; if nobody ever does, it is **unneeded**. The re-run is checked to reproduce the trial exactly up to the stop.
+
 ### Baselines and ablations
 
 * **No filter:** the nominal command always passes; no sensor checks.

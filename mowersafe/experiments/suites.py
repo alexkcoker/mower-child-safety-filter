@@ -25,7 +25,13 @@ BEHAVIOURS = ("runs_at", "crossing", "dart", "zigzag", "stop_and_go", "falls", "
 
 
 def cfg_for(controller, **kw):
+    from ..baselines import PCBF_VARIANTS
     n_s = 2 if controller == "pcbf2" else 1
+    var = PCBF_VARIANTS.get(controller)
+    if var is not None and controller != "pcbf":
+        over, ex = var
+        kw["fp"] = kw.get("fp", FilterParams()).with_(**over)
+        kw["exit_tracks"] = kw.get("exit_tracks", False) or ex
     return TrialConfig(controller=controller, n_sensors=n_s, **kw)
 
 
@@ -346,4 +352,79 @@ def improve_jobs(n=2000):
                               exit_tracks=ex, **kw)
                 jobs.append(({"suite": "improve", "case": case, "value": tb, "factor": "exit_on" if ex else "exit_off",
                               "controller": "pcbf"}, cfg, seeds(6_000_000 + i * 20_000, n)))
+    return jobs
+
+
+# ------------------------------------------------------------------ unneeded stops (see RESULTS section 9)
+NUIS_CONTROLLERS = ("pcbf", "pcbf_tight")
+NUIS_BLADES = (0.5, 1.0, 1.5)
+NUIS_OFFSETS = (3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
+NUIS_SPEEDS = (1.0, 2.0, 3.0, 4.0)
+
+
+def _blade(tb, fp=None):
+    """The filter knows its blade: assumed and true spin-down time are equal."""
+    return dict(fp=(fp or FilterParams()).with_(t_blade_stop=tb), world=WorldParams(t_blade_stop=tb))
+
+
+def nuisance_whatifs():
+    """Rows at the default 1.5 s blade that change something other than the
+    filter design. 'sensor' is a better sensor (the filter's assumptions
+    change with it, so it is still within assumptions). The 'k=' rows
+    LOOSEN the noise margin: shown only to measure the trade-off, not adopted."""
+    A = SENSOR_A
+    return {
+        "faster sensor (latency 0.05 s, sigma 2 cm)": dict(sensor_a=A.with_(latency=0.05, sigma=0.02),
+                                                          fp=FilterParams(latency_assumed=0.05)),
+        "noise margin k=2 (loosened, not adopted)": dict(fp=FilterParams(noise_k_sigma=2.0)),
+        "noise margin k=1 (loosened, not adopted)": dict(fp=FilterParams(noise_k_sigma=1.0)),
+    }
+
+
+def nuisance_jobs(n_cell=200, n_turn_cell=100, n_harm=5000, n_whatif_cell=100, n_whatif_harm=2000):
+    B = 7_000_000
+    jobs = []
+    for tb in NUIS_BLADES:
+        for oi, off in enumerate(NUIS_OFFSETS):
+            for si, sp in enumerate(NUIS_SPEEDS):
+                for sc, n, base in (("passes", n_cell, 0), ("pass_turn", n_turn_cell, 100_000)):
+                    for c in NUIS_CONTROLLERS:
+                        cfg = cfg_for(c, scenario=sc, pass_offset=(off, off), child_speed=(sp, sp),
+                                      hindsight=True, **_blade(tb))
+                        jobs.append(({"suite": "nuis_grid", "scenario": sc, "controller": c, "value": tb,
+                                      "factor": off, "case": sp}, cfg,
+                                     seeds(B + base + oi * 2_000 + si * 500, n)))
+        for k, sc in enumerate(("runs_at", "dart", "pass_turn")):
+            for c in NUIS_CONTROLLERS:
+                cfg = cfg_for(c, scenario=sc, hindsight=(sc == "pass_turn"), **_blade(tb))
+                jobs.append(({"suite": "nuis_harm", "scenario": sc, "controller": c, "value": tb}, cfg,
+                             seeds(B + 200_000 + k * 20_000, n_harm)))
+    for wi, (name, kw) in enumerate(nuisance_whatifs().items()):
+        for oi, off in enumerate(NUIS_OFFSETS):
+            for si, sp in enumerate(NUIS_SPEEDS):
+                cfg = cfg_for("pcbf_tight", scenario="passes", pass_offset=(off, off), child_speed=(sp, sp),
+                              hindsight=True, **kw)
+                jobs.append(({"suite": "nuis_whatif_grid", "scenario": "passes", "controller": "pcbf_tight",
+                              "case": name, "factor": off, "value": sp}, cfg,
+                             seeds(B + oi * 2_000 + si * 500, n_whatif_cell)))
+        for k, sc in enumerate(("runs_at", "dart", "pass_turn")):
+            cfg = cfg_for("pcbf_tight", scenario=sc, hindsight=(sc == "pass_turn"), **kw)
+            jobs.append(({"suite": "nuis_whatif_harm", "scenario": sc, "controller": "pcbf_tight", "case": name},
+                         cfg, seeds(B + 200_000 + k * 20_000, n_whatif_harm)))
+    return jobs
+
+
+def tight_jobs(n_main=5000, n_day4=5000, n_comb=10000):
+    """The new filter on the main, day-4 and combined suites, with exactly the
+    seeds those suites use, so it compares one-to-one with the stored results."""
+    jobs = []
+    for i, sc in enumerate(MAIN):
+        jobs.append(({"suite": "main", "scenario": sc, "controller": "pcbf_tight"},
+                     cfg_for("pcbf_tight", scenario=sc), seeds(i * 100_000, n_main)))
+    for i, (case, kw) in enumerate(day4_cases().items()):
+        jobs.append(({"suite": "day4", "case": case, "controller": "pcbf_tight"},
+                     cfg_for("pcbf_tight", **kw), seeds(1_000_000 + i * 50_000, n_day4)))
+    for idx in range(n_comb):
+        jobs.append(({"suite": "combined", "idx": idx, "controller": "pcbf_tight"},
+                     cfg_for("pcbf_tight", **sample_combined(idx)), [REPORT_BASE + 5_000_000 + idx]))
     return jobs

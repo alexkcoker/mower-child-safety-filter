@@ -2,15 +2,20 @@
 """Regenerate every result in results/ (simulation only).
 
     python3 scripts/run_all.py            # full run (~40-60 min on 16 cores)
-    python3 scripts/run_all.py --quick    # small n, < 2 min, writes results_quick/
+    python3 scripts/run_all.py --quick    # small n, about 2.5 min, writes results_quick/
 
 All numbers quoted in submission/ come from files this script writes.
 """
-import argparse
-import json
-import math
 import os
-import sys
+
+# one BLAS thread per worker process (the runner already uses every core)
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+
+import argparse  # noqa: E402
+import json  # noqa: E402
+import math  # noqa: E402
+import sys  # noqa: E402
 import time
 from multiprocessing import Pool
 
@@ -20,7 +25,7 @@ from mowersafe.experiments import adversarial, suites                      # noq
 from mowersafe.experiments.runner import run_jobs                           # noqa: E402
 from mowersafe.sim import run_trial                                         # noqa: E402
 
-CLASSIFY_CONTROLLERS = ("pcbf", "pcbf2")
+CLASSIFY_CONTROLLERS = ("pcbf", "pcbf2", "pcbf_tight")
 
 
 def _classify(args):
@@ -30,10 +35,13 @@ def _classify(args):
 
 def classify_rows(jobs, rows, procs):
     cfg_of = {json.dumps(l, sort_keys=True, default=str): c for l, c, _ in jobs}
+    keys_of = {}
+    for l, _, _ in jobs:
+        keys_of.setdefault(l["suite"], tuple(l))
     todo = []
     for r in rows:
         if r["harm"] and r["controller"] in CLASSIFY_CONTROLLERS:
-            label = {k: r[k] for k in jobs[0][0]}
+            label = {k: r[k] for k in keys_of[r["suite"]]}
             todo.append((cfg_of[json.dumps(label, sort_keys=True, default=str)], r["seed"], label))
     out = []
     with Pool(procs) as pool:
@@ -56,12 +64,16 @@ def main():
     N = dict(main=60 if q else 5000, rng=40 if q else 1000, day4=40 if q else 5000,
              s2=40 if q else 5000, ofat=12 if q else 500, comb=120 if q else 10000,
              adv=40 if q else 600, within=60 if q else 3000)
+    NN = dict(n_cell=2, n_turn_cell=1, n_harm=20, n_whatif_cell=1, n_whatif_harm=10) if q else {}
+    NT = dict(n_main=30, n_day4=20, n_comb=60) if q else {}
     only = set(a.only.split(",")) if a.only else None
     if not only or "tests" in only:
         import subprocess
         rc = subprocess.run([sys.executable, "-m", "pytest", "-q", "tests",
                              f"--junitxml={os.path.join(out, 'pytest.xml')}"]).returncode
         print("[tests] exit code", rc, flush=True)
+        if rc != 0 and q:
+            sys.exit(rc)
     meta = {"quick": q, "n": N, "started": time.strftime("%Y-%m-%d %H:%M:%S")}
     plan = [("main", suites.main_jobs(N["main"]), True),
             ("range", suites.range_jobs(N["rng"]), False),
@@ -69,13 +81,31 @@ def main():
             ("sensor2", suites.sensor2_jobs(N["s2"]), False),
             ("ofat", suites.ofat_jobs(N["ofat"]), False),
             ("combined", suites.combined_jobs(N["comb"]), False),
-            ("improve", suites.improve_jobs(40 if q else 2000), False)]
+            ("improve", suites.improve_jobs(40 if q else 2000), False),
+            ("nuisance", suites.nuisance_jobs(**NN), False),
+            ("tight", suites.tight_jobs(**NT), False)]
+    if not only or "stopping" in only:
+        from mowersafe.danger import stopping_table, velocity_window_table
+        with open(os.path.join(out, "stopping_distance.json"), "w") as f:
+            json.dump(stopping_table(), f, indent=1)
+        with open(os.path.join(out, "velocity_window.json"), "w") as f:
+            json.dump(velocity_window_table(), f, indent=1)
+        print("[stopping] table written", flush=True)
     for name, jobs, keep_ms in plan:
         if only and name not in only:
             continue
         t0 = time.time()
         print(f"[{name}] {sum(len(list(s)) for _, _, s in jobs)} trials", flush=True)
         rows = run_jobs(jobs, os.path.join(raw, f"{name}.jsonl.gz"), processes=a.procs, keep_ms=keep_ms)
+        if name == "tight":
+            # the new filter's harms: classes and the class (c) investigation
+            cls = classify_rows(jobs, rows, a.procs)
+            with open(os.path.join(raw, "tight_classes.json"), "w") as f:
+                json.dump(cls, f)
+            from mowersafe.experiments.investigate import investigate
+            inv = investigate([c for c in cls if c["suite"] == "combined"], a.procs)
+            with open(os.path.join(raw, "tight_c_investigation.json"), "w") as f:
+                json.dump(inv, f, indent=1)
         if only and name in ("main", "day4", "combined", "sensor2"):
             cls = classify_rows(jobs, rows, a.procs)
             with open(os.path.join(raw, f"{name}_classes.json"), "w") as f:

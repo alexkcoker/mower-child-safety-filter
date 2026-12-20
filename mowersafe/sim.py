@@ -60,14 +60,20 @@ class TrialConfig:
     nogo_error: float = 0.0               # map error (m) when mismapped
     dropout: tuple | None = None          # (t_lo, t_hi, duration): random dropout window
     dropout_both: bool = False            # dropout hits every sensor (common cause)
-    exit_tracks: bool = False             # drop tracks that leave the footprint (tested, rejected: see RESULTS)
+    exit_tracks: bool = False             # drop tracks seen leaving the sensor footprint (RESULTS §8, §9)
+    exit_v_out: float = 0.2               # ... if their outward speed when last seen exceeds this (m/s, chosen on dev seeds)
     oracle: str = "none"                  # none | visible | delivered (failure analysis)
     oracle_pid: int = -1                  # person the oracle reacts to (-1 = anyone)
     record: bool = False
     early_stop: bool = True
+    label_stops: bool = True              # truth label + cause for the first filter stop (analysis only)
+    shadow: bool = False                  # counterfactual: do not execute the first filter stop (analysis only)
+    turn_speed: tuple = (3.0, 4.5)        # pass_turn: sprint speed after the turn (m/s)
+    turn_time: tuple = (1.0, 5.0)         # pass_turn: time of the turn after starting (s)
+    hindsight: bool = False               # runner: also run the counterfactual for each filter stop
 
 
-SCENARIOS = ("runs_at", "dart", "appears", "passes", "crossing", "zigzag", "stop_and_go",
+SCENARIOS = ("runs_at", "dart", "appears", "passes", "pass_turn", "crossing", "zigzag", "stop_and_go",
              "falls", "stands_still", "crawls", "chases", "hidden_adult", "none", "nogo_path",
              "nogo_past")
 
@@ -109,6 +115,18 @@ def build_people(cfg: TrialConfig, rng, v_nom):
         x0 = -direction * float(rng.uniform(8.0, 14.0)) + (v_nom * 10 if direction < 0 else 0)
         pr = Person(x0, off, "passes", vs(), acc, t_start=float(rng.uniform(0, 2)))
         pr.p["heading"] = (float(direction), 0.0)
+        people.append(pr)
+    elif sc == "pass_turn":
+        # passes like "passes", then suddenly turns and sprints at the mower
+        side = 1 if rng.uniform() < 0.5 else -1
+        off = float(rng.uniform(*cfg.pass_offset)) * side
+        direction = 1 if rng.uniform() < 0.5 else -1
+        x0 = -direction * float(rng.uniform(8.0, 14.0)) + (v_nom * 10 if direction < 0 else 0)
+        vpass = vs()
+        vturn = max(vpass, float(rng.uniform(*cfg.turn_speed)))
+        pr = Person(x0, off, "dart", vturn, acc, t_start=float(rng.uniform(0, 2)))
+        pr.p.update(heading=(float(direction), 0.0), t_turn=float(rng.uniform(*cfg.turn_time)),
+                    pre_speed=vpass)
         people.append(pr)
     elif sc == "crossing":
         xc = float(rng.uniform(1.0, 8.0))       # crossing point on the lane ahead
@@ -266,6 +284,19 @@ class TrialResult:
     harm_pid: int = -1                      # ground-truth id of the first person harmed
     t_oracle_fired: float = float("nan")
     harmed_pids: list = field(default_factory=list)
+    stop_label: str = ""                    # needed | unneeded | uncertain (filter stops only)
+    stop_label_strict: str = ""             # same, with the stop starting this tick
+    stop_margin_inner: float = float("nan")  # truth: closest concrete approach - R_safe (m)
+    stop_cause: str = ""                    # primary term behind a filter stop
+    stop_cause_flags: str = ""              # every term whose removal alone avoids the stop
+    stop_limit: str = ""                    # speed | accel: which limit bounded the reach
+    stop_track_age: float = float("nan")
+    stop_vel_valid: bool = False
+    t_first_modified: float = float("nan")
+    t_shadow_stop: float = float("nan")      # counterfactual run: time of the stop that was not executed
+    t_danger_after: float = float("nan")     # counterfactual run: first time a person was in danger
+    stop_hindsight: str = ""                 # needed_now | needed_later | unneeded (filled by the runner)
+    t_danger_lead: float = float("nan")      # seconds from the stop until someone was in danger
 
 
 def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=None):
@@ -304,9 +335,11 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
     gw = MowerGateway(hw, gw_cap, controller, auth, fp=fp, gp=cfg.gp,
                       sensors=[s.sp.name for s in sensors], latency_assumed=lat_assumed,
                       zones=mapped_zones, record_log=rlog, alerts=alerts, watchdog=wd,
-                      nvram=NVRAM(), track_memory=P("track_memory"),
+                      nvram=NVRAM(), track_memory=P("track_memory"), exit_v_out=cfg.exit_v_out,
                       sensor_geom={s.sp.name: (s.sp.range_m, s.sp.fov_deg) for s in sensors}
                       if cfg.exit_tracks else None)
+    gw.attribute_stops = cfg.label_stops and not cfg.shadow
+    gw.shadow = cfg.shadow
     gt = GroundTruthLog(FileSink(gt_path)) if gt_path else None
     planner = Planner(planner_src, wp.v_nominal)
     people = build_people(cfg, r_world, wp.v_nominal)
@@ -366,6 +399,17 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
             first_vis = t
             res.t_first_visible = t
         frozen = wp.freeze_at >= 0 and wp.freeze_at <= t < wp.freeze_at + wp.freeze_s
+        if cfg.shadow and gw.shadow_t is not None and math.isnan(res.t_danger_after):
+            if math.isnan(res.t_shadow_stop):
+                res.t_shadow_stop = gw.shadow_t
+            if _in_danger(hw, people, fp, wp):
+                res.t_danger_after = t
+                break
+        if cfg.label_stops and not res.stopped and not cfg.shadow:
+            pz = hw.pose
+            snap = (dict(x=pz.x, y=pz.y, th=pz.th, v=pz.v, w=pz.w, blade_on=hw.blade_commanded_on,
+                         t_since_cut=hw.blade_time_since_cut()),
+                    [(pr.x, pr.y, pr.vx, pr.vy) for pr in people])
         gw.frozen = frozen
         for s in sensors:
             rd = s.deliver(t)
@@ -392,8 +436,12 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
             except Exception:
                 crashed = True
         wd.check(t)
+        if cfg.shadow and gw.shadow_t is not None and math.isnan(res.t_shadow_stop):
+            res.t_shadow_stop = gw.shadow_t
         if gw.last_decision is not None and gw.last_decision.action == "MODIFIED":
             res.modified_steps += 1
+            if math.isnan(res.t_first_modified):
+                res.t_first_modified = t
         if frames is not None:
             frames.append(_frame(t, hw, people, gw, sensors))
         # physics
@@ -433,6 +481,8 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
         if gw.events and not res.stopped:
             res.stopped = True
             res.t_stop, res.stop_reason = gw.events[0]
+            if cfg.label_stops and res.stop_reason == "STOP_NO_SAFE_OPTION":
+                _label_stop(res, snap, fp, wp, gw.last_stop_cause)
         if res.stopped and math.isnan(res.t_blade_stopped) and not hw.blade_spinning() and not hw.moving():
             res.t_blade_stopped = t + dt
         if cfg.early_stop and res.stopped and not hw.hazardous() and gw.handoff.locked and frames is None:
@@ -450,6 +500,36 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
     if gt is not None:
         gt.sink.close()
     return res
+
+
+def _in_danger(hw, people, fp, wp):
+    """Truth: is anyone in danger right now (stop starting this tick)?"""
+    from .danger import label, truth_fp
+    tf = truth_fp(fp, wp)
+    pz = hw.pose
+    T = tf.t_act + max(tf.t_blade_stop, pz.v / tf.a_brake) + 0.05
+    reach = tf.r_safe + tf.child_v_max * T + pz.v * T
+    near = [(pr.x, pr.y, pr.vx, pr.vy) for pr in people if math.hypot(pr.x - pz.x, pr.y - pz.y) <= reach]
+    if not near:
+        return False
+    m = dict(x=pz.x, y=pz.y, th=pz.th, v=pz.v, w=pz.w, blade_on=hw.blade_commanded_on,
+             t_since_cut=hw.blade_time_since_cut())
+    return label(m, near, tf, extra_delay=0.0)[0] == "needed"
+
+
+def _label_stop(res, snap, fp, wp, cause):
+    from .danger import label, truth_fp
+    tf = truth_fp(fp, wp)
+    mower, ppl = snap
+    lab, _, inner = label(mower, ppl, tf, extra_delay=wp.dt)
+    res.stop_label, res.stop_margin_inner = lab, inner
+    res.stop_label_strict = label(mower, ppl, tf, extra_delay=0.0)[0]
+    if cause:
+        res.stop_cause = cause["primary"]
+        res.stop_cause_flags = ",".join(k for k in ("decay", "noise", "latency", "coasting") if cause[k])
+        res.stop_limit = cause["limit"]
+        res.stop_track_age = cause["track_age"]
+        res.stop_vel_valid = bool(cause["vel_valid"])
 
 
 def _frame(t, hw, people, gw, sensors):

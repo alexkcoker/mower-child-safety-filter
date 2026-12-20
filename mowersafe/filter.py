@@ -34,6 +34,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .config import FilterParams
+from . import reach as _reach
 
 BIG = 1e3
 
@@ -127,7 +128,33 @@ def reach_distance(px, py, tau, tr: TrackView, fp: FilterParams, extra_age=0.0):
             d = np.hypot(dx0 - tr.vx * s, dy0 - tr.vy * s)
         else:
             d = np.hypot(dx0, dy0)
+    if fp.reach_model == "combined" and fp.use_accel_bound:
+        ev = math.inf
+        if tr.vel_valid:
+            ev = (fp.noise_k_sigma * tr.sigma_v if fp.use_noise_margin else 0.0) \
+                + fp.child_a_max * fp.vel_window / 2
+        dc = _reach.lower_distance(px, py, s, (tr.x, tr.y), (tr.vx, tr.vy), ev,
+                                   fp.child_a_max, fp.child_v_max, fp.reach_dirs, fp.reach_dt)
+        d = np.maximum(d, dc)
     return d - margin
+
+
+def binding_limit(px, py, tau, tr: TrackView, fp: FilterParams, extra_age=0.0):
+    """Which limit bounds the reach at the closest backup point: 'speed'
+    (the person could run straight at the mower at v_max) or 'accel' (they
+    must first change velocity). For an unknown velocity it is always speed."""
+    if not tr.vel_valid:
+        return "speed"
+    age = tr.age + extra_age
+    s = tau + age
+    ds = np.hypot(px - tr.x, py - tr.y) - fp.child_v_max * s
+    da = reach_distance(px, py, tau, tr, fp.with_(reach_model="balls"), extra_age) \
+        + (fp.noise_k_sigma * tr.sigma if fp.use_noise_margin else 0.0)
+    if fp.reach_model == "combined":
+        da = reach_distance(px, py, tau, tr, fp, extra_age) \
+            + (fp.noise_k_sigma * tr.sigma if fp.use_noise_margin else 0.0)
+    k = np.unravel_index(np.argmin(da), da.shape)
+    return "speed" if ds[k] >= da[k] - 1e-6 else "accel"
 
 
 def barrier(x, y, th, v, w, blade_on, t_since_cut, tracks, fp: FilterParams, extra_age=0.0):
@@ -145,7 +172,9 @@ def barrier(x, y, th, v, w, blade_on, t_since_cut, tracks, fp: FilterParams, ext
         d = reach_distance(px, py, tau, tr, fp, extra_age)
         # Lipschitz bound of the sampled function in tau (mower speed + growth
         # rate of the reach bound), used for the sampling margin
-        if tr.vel_valid and fp.use_accel_bound:
+        if fp.reach_model == "combined" and fp.use_accel_bound:
+            L = v + fp.child_v_max
+        elif tr.vel_valid and fp.use_accel_bound:
             age = tr.age + extra_age
             vc = math.hypot(tr.vx, tr.vy)
             g1 = vc + fp.child_a_max * (T.max() + age) + fp.child_a_max * fp.vel_window / 2 \
@@ -210,7 +239,11 @@ class PredictiveCBF:
         V, W, cost = self.candidates(v_nom, w_nom)
         xn, yn, thn, vn, wn = predict_step(m, V, W, fp)
         Hn = barrier(xn, yn, thn, vn, wn, m.blade_on, m.t_since_cut, tracks, fp, extra_age=fp.dt)
-        ok = (Hn >= (1.0 - fp.gamma) * Hx) & (Hn >= 0.0)
+        Href = Hx
+        if fp.decay_ref == "aged" and tracks:
+            Href = float(barrier(m.x, m.y, m.th, m.v, m.w, m.blade_on, m.t_since_cut, tracks, fp,
+                                 extra_age=fp.dt)[0])
+        ok = (Hn >= (1.0 - fp.gamma) * Href) & (Hn >= 0.0)
         if zones:
             T = hazard_horizon(vn, m.blade_on, m.t_since_cut, fp) * np.ones_like(xn)
             _, px, py = backup_positions(xn, yn, thn, vn, wn, T, fp)
@@ -227,3 +260,59 @@ class PredictiveCBF:
         if best == 0:
             return Decision(float(V[0]), float(W[0]), "NOMINAL", Hx, "OK", n_ok)
         return Decision(float(V[best]), float(W[best]), "MODIFIED", Hx, "MODIFIED_CLOSEST_SAFE", n_ok)
+
+    # ------------------------------------------------------------------ stop attribution
+    def _feasible(self, m, v_nom, w_nom, tracks, fp, decay=True):
+        V, W, _ = self.candidates(v_nom, w_nom)
+        xn, yn, thn, vn, wn = predict_step(m, V, W, fp)
+        Hx = float(barrier(m.x, m.y, m.th, m.v, m.w, m.blade_on, m.t_since_cut, tracks, fp)[0])
+        Hn = barrier(xn, yn, thn, vn, wn, m.blade_on, m.t_since_cut, tracks, fp, extra_age=fp.dt)
+        Href = Hx
+        if fp.decay_ref == "aged" and tracks:
+            Href = float(barrier(m.x, m.y, m.th, m.v, m.w, m.blade_on, m.t_since_cut, tracks, fp,
+                                 extra_age=fp.dt)[0])
+        ok = Hn >= 0.0
+        if decay:
+            ok &= Hn >= (1.0 - fp.gamma) * Href
+        return bool(ok.any())
+
+    def attribute(self, m: MowerView, v_nom, w_nom, tracks):
+        """Why did the filter stop? For each conservative term, re-run the
+        decision with only that term removed and record whether the mower
+        could then have continued (a term can be individually sufficient,
+        or the stop may need several removed). Diagnostic only: never used
+        to make a decision."""
+        fp = self.fp
+        from dataclasses import replace as _r
+        lat = fp.latency_assumed if fp.use_latency_comp else 0.0
+        out = {"decay": self._feasible(m, v_nom, w_nom, tracks, fp, decay=False),
+               "noise": self._feasible(m, v_nom, w_nom, tracks, fp.with_(use_noise_margin=False)),
+               "latency": self._feasible(m, v_nom, w_nom,
+                                         [_r(t, age=max(0.0, t.age - lat)) for t in tracks], fp),
+               "coasting": self._feasible(m, v_nom, w_nom,
+                                          [_r(t, age=min(t.age, lat)) for t in tracks], fp)}
+        # binding track and limit at the nominal backup
+        Hs = []
+        for t in tracks:
+            Hs.append(float(barrier(m.x, m.y, m.th, m.v, m.w, m.blade_on, m.t_since_cut, [t], fp)[0]))
+        k = int(np.argmin(Hs)) if Hs else -1
+        lim, age, vel = "", float("nan"), False
+        if k >= 0:
+            tr = tracks[k]
+            T = np.atleast_1d(hazard_horizon(m.v, m.blade_on, m.t_since_cut, fp)).astype(float)
+            tau, px, py = backup_positions(np.array([m.x]), np.array([m.y]), np.array([m.th]),
+                                           np.array([m.v]), np.array([m.w]), T, fp)
+            lim = binding_limit(px, py, tau, tr, fp)
+            age, vel = tr.age, tr.vel_valid
+        if out["decay"]:
+            primary = "decay condition"
+        elif out["coasting"] and age > lat + 0.06:
+            primary = "coasting"
+        elif out["latency"]:
+            primary = "latency"
+        elif out["noise"]:
+            primary = "noise margin"
+        else:
+            primary = "speed bound" if lim == "speed" else "acceleration bound"
+        out.update(primary=primary, limit=lim, track_age=age, vel_valid=vel, n_tracks=len(tracks))
+        return out

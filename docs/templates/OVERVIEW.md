@@ -21,6 +21,7 @@
 | Fixed stop at 8 m | {{ R("main","runs_at|fixed8") }} |
 | Ordinary (non-predictive) CBF | {{ R("main","runs_at|cbf_plain") }} |
 | **Predictive CBF** | **{{ R("main","runs_at|pcbf") }}** |
+| **Predictive CBF, tight reach (new)** | **{{ R("tight","main|runs_at|pcbf_tight") }}** |
 
 * **Sudden dart:** predictive CBF harm {{ R("main","dart|pcbf") }}.
 * **A well-chosen fixed stop does almost as well at the defaults** (8 m above). **When conditions move away from the defaults,** a fixed stop distance breaks first. With a child at 4.5 m/s, the 8 m stop gives {{ P("ofat","child_speed|4.5|fixed8") }} harm against {{ P("ofat","child_speed|4.5|pcbf") }} for the predictive CBF.
@@ -30,6 +31,6 @@
 
 * **Child first seen 3-6 m away:** {{ R("main","appears|pcbf") }} harm. Most of these trials are physically unavoidable for any controller.
 * **Sensor stuck but reporting healthy:** {{ R("day4","Child never detected, sensor reports healthy|pcbf","hit") }} harm with one sensor, {{ R("day4","Child never detected, sensor reports healthy|pcbf2","hit") }} with a second, different sensor.
-* **Child passing 2.5-8 m away:** the mower stops unnecessarily {{ P("main","passes|pcbf","unneeded") }} of the time.
+* **Child passing nearby:** the original filter stopped for {{ P("main","passes|pcbf","unneeded") }} of children passing 2.5-8 m away. The tighter variant (RESULTS §9) fixes two causes: a flaw in the decay condition and a bug in the exit rule. In a grid of children passing 3-12 m away, stops for children who were never in danger fall from {{ P("nuis","grid|passes|pcbf|1.5|all","unneeded") }} to {{ P("nuis","grid|passes|pcbf_tight|1.5|all","unneeded") }} with the 1.5 s blade, and from {{ P("nuis","grid|passes|pcbf|0.5|all","unneeded") }} to {{ P("nuis","grid|passes|pcbf_tight|0.5|all","unneeded") }} with a 0.5 s blade, with no harm in either filter's run-at, dart or pass-then-turn tests. With the 1.5 s blade, children passing 5-7 m away still stop it: the 0.15 s latency and the guaranteed velocity error leave no room. The price: in the randomized test with broken assumptions, the new filter harmed in {{ S["tight"]["combined_paired"]["newly_harmed"] }} trials where the original did not (and {{ S["tight"]["combined_paired"]["newly_safe"] }} the other way round). The original filter's extra caution was also a margin against wrong assumptions.
 
-**The biggest levers are physical.** Blade stop time dominates harm: at 2 s instead of the assumed 1.5 s, predictive-CBF harm is {{ P("ofat","blade_stop_s|2.0|pcbf") }}; at 3 s, {{ P("ofat","blade_stop_s|3.0|pcbf") }}. Unneeded stops need both a faster blade brake and better handling of children who leave sensor range: together they cut stops for a passing child from {{ P("improve","Passes safely|0.5|exit_off","stopped") }} to {{ P("improve","Passes safely|0.5|exit_on","stopped") }} in simulation.
+**The biggest levers are physical.** Blade stop time dominates both harm and unneeded stops. At 2 s instead of the assumed 1.5 s, predictive-CBF harm is {{ P("ofat","blade_stop_s|2.0|pcbf") }}; at 3 s, {{ P("ofat","blade_stop_s|3.0|pcbf") }}. A 0.5 s blade brake is what makes near-zero unneeded stops possible.

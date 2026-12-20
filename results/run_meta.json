@@ -10,7 +10,7 @@
   "adv": 600,
   "within": 3000
  },
- "started": "2026-12-20 01:03:13",
+ "started": "2026-12-20 14:56:32",
  "main_seconds": 301.6,
  "range_seconds": 17.2,
  "day4_seconds": 292.8,
@@ -18,8 +18,10 @@
  "ofat_seconds": 750.1,
  "combined_seconds": 166.6,
  "adversarial_seconds": 44.1,
- "finished": "2026-12-20 01:03:17",
- "improve_seconds": 129.2,
+ "finished": "2026-12-20 16:39:57",
+ "improve_seconds": 205.0,
  "classify_seconds": 232.0,
- "investigate_seconds": 3.1
+ "investigate_seconds": 3.1,
+ "nuisance_seconds": 5319.1,
+ "tight_seconds": 675.4
 }

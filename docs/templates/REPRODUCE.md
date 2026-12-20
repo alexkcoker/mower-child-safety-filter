@@ -8,7 +8,7 @@ Simulation only. No hardware, network access, accounts or credentials are needed
 * `pip install -r requirements.txt` installs numpy 2.4.6, matplotlib 3.10.8 and pytest 9.0.3, all pinned.
 * `ffmpeg` is needed only for the demo video.
 
-## Quick check (under 2 minutes on 16 cores)
+## Quick check (about 2.5 minutes on 16 cores; 146 s measured on 2026-12-20)
 
 ```bash
 python3 scripts/quickcheck.py
@@ -17,7 +17,7 @@ python3 scripts/quickcheck.py
 This runs every unit, property and gateway test, then every experiment suite at small *n* into `results_quick/`. Expected last line:
 
 ```
-QUICK CHECK PASSED in ~70 s. Small-n tables: results_quick/tables/ ...
+QUICK CHECK PASSED in ... s. Small-n tables: results_quick/tables/ ...
 ```
 
 Small-*n* rates differ from the full results, and their confidence intervals are wide.
@@ -25,7 +25,8 @@ Small-*n* rates differ from the full results, and their confidence intervals are
 ## Full regeneration
 
 ```bash
-python3 scripts/run_all.py        # all suites -> results/raw/*.jsonl.gz, results/run_meta.json, results/pytest.xml
+python3 scripts/run_all.py        # all suites -> results/raw/*.jsonl.gz, results/run_meta.json, results/pytest.xml,
+                                  #   results/stopping_distance.json, results/velocity_window.json
 python3 scripts/report.py         # -> results/summary.json, results/tables/*.md, results/figures/*.png
 python3 scripts/build_docs.py     # -> README.md and submission/*.md, filled from results/
 python3 scripts/make_demo.py      # -> submission/demo/demo.mp4
@@ -43,6 +44,8 @@ Measured runtimes of the last full run (`results/run_meta.json`; one worker proc
 | Randomized combined | {{ f"{S['trials']['combined']:,}" }} | {{ META("combined_seconds") }} |
 | Adversarial search | see `results/raw/adversarial.json` | {{ META("adversarial_seconds") }} |
 | Phase 4 exit-rule suite | {{ f"{S['trials']['improve']:,}" }} | {{ META("improve_seconds") }} |
+| Unneeded stops: passing grid, harm tests, what-ifs (with hindsight re-runs) | {{ f"{S['trials']['nuisance']:,}" }} | {{ META("nuisance_seconds") }} |
+| New filter on the main, gateway and combined suites (with classification) | {{ f"{S['trials']['tight']:,}" }} | {{ META("tight_seconds") }} |
 
 Failure classification and the class (c) investigation are timed separately (`classify_seconds`, `investigate_seconds`: {{ META("classify_seconds") }} s and {{ META("investigate_seconds") }} s). The demo takes about 2 minutes.
 

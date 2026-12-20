@@ -44,9 +44,24 @@ Status: ✅ done · ⚠️ done with a caveat · ❌ not done · 👤 left for y
 | OVERVIEW, TECHNICAL, RESULTS, REPRODUCE, LIMITATIONS, SAFETY_CASE | `submission/` | ✅ |
 | Demo 60-90 s, captioned, side by side, live margin, handoff, voiceover script | `submission/demo/demo.mp4`, `VOICEOVER.md` | ✅ |
 | SUBMISSION_TEXT, WALKTHROUGH_ANSWERS, CHECKLIST | `submission/` | ✅ |
-| Root README, pinned dependencies, quick check under 2 minutes, full regeneration | `README.md`, `requirements.txt`, `scripts/quickcheck.py`, `scripts/run_all.py` | ✅ |
+| Root README, pinned dependencies, quick check (about 2.5 minutes), full regeneration | `README.md`, `requirements.txt`, `scripts/quickcheck.py`, `scripts/run_all.py` | ✅ |
 | Commit after each phase | git log | ✅ |
 | Never fabricate; report bad results; no "certified" or "proven safe" claims | All numbers templated from `results/` | ✅ |
+
+## Unneeded-stop task (2026-12-20)
+
+| Requirement | Where | Status |
+|---|---|---|
+| Define danger: reachable within the speed and acceleration limits together, any path, before blade and wheels stop | `mowersafe/danger.py`; RESULTS §9 | ✅ |
+| Find why a child passing 9 m away triggers a stop; log the term behind each stop | Stop attribution in `filter.py`; RESULTS §9.1 | ✅ decay condition and an exit-rule bug, not coasting as first assumed |
+| Compare with `mower_pcbf.py` (20.2%) | Not on this machine | ❌ could not be re-run; stated in RESULTS §9 |
+| Reach uses both limits together | `mowersafe/reach.py`; soundness tests | ✅ |
+| Smooth velocity; no growing threat after a child is seen leaving; missing or stale data still stops | 0.45 s window; exit rule fixed (360° sensors only); stale-data tests | ✅ smoothing helps little (TECHNICAL §3) |
+| Steer away or slow before stopping | 35-candidate set, unchanged | ⚠️ already in the filter; with the blade on it rarely avoids a stop (RESULTS §9.7) |
+| Blade stop 0.5 / 1.0 / 1.5 s and stopping distance | RESULTS §9.3-9.5 | ✅ |
+| Passing at 3-12 m at several speeds, needed/unneeded labels, pass-then-turn children | RESULTS §9.4-9.5 | ✅ |
+| Near-zero unneeded stops with no more harm in run-at and sudden-turn tests | RESULTS §9.4-9.6 | ⚠️ met only with a 0.5 s blade; no extra harm in run-at, dart or pass-then-turn tests, but slightly more in the randomized test with broken assumptions; trade-off in §9.6-9.7; no safety limit loosened |
+| Tune on development seeds, report on held-out | seeds < 1,000,000 for tuning | ✅ |
 
 ## Left for you 👤
 

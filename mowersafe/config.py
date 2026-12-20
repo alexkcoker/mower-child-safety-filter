@@ -119,6 +119,17 @@ class FilterParams:
     v_limit: float = P("v_limit")
     w_limit: float = P("w_limit")
     nogo_buffer: float = P("nogo_buffer")
+    # reach-set model: "balls" = max of the speed ball and the acceleration
+    # ball (original); "combined" = exact support-function bound for both
+    # limits together (see mowersafe/reach.py)
+    reach_model: str = "balls"
+    reach_dirs: int = 48
+    reach_dt: float = 0.02
+    # decay reference: "now" = H(x) as in the original spec; "aged" = H(x)
+    # with the reach set grown by one tick, so the decay condition constrains
+    # the mower's own action and not the passage of time (safety still needs
+    # H(x_next) >= 0, unchanged)
+    decay_ref: str = "now"
     # ablation switches (all True = full method)
     use_noise_margin: bool = True
     use_latency_comp: bool = True

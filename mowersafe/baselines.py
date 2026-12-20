@@ -97,6 +97,28 @@ class PlainCBF(PredictiveCBF):
 PredictiveCBF.checks_sensors = True
 
 
+# Variants of the predictive CBF studied for unneeded stops. Each entry:
+# (FilterParams overrides, drop tracks that left the sensor footprint).
+# None of them changes a safety limit (person speed/accel bounds, R_safe,
+# blade and brake times, noise k, latency): only how tightly the same limits
+# are evaluated, the decay reference, and velocity smoothing.
+PCBF_VARIANTS = {
+    "pcbf": ({}, False),
+    "pcbf_exit": ({}, True),
+    "pcbf_c": ({"reach_model": "combined"}, False),
+    "pcbf_cd": ({"reach_model": "combined", "decay_ref": "aged"}, False),
+    "pcbf_cde": ({"reach_model": "combined", "decay_ref": "aged"}, True),
+    "pcbf_d": ({"decay_ref": "aged"}, False),
+}
+PCBF_VARIANTS["pcbf_tight"] = ({"reach_model": "combined", "decay_ref": "aged", "vel_window": 0.45,
+                                 "reach_dt": 0.005, "tau_points": 96}, True)
+PCBF_VARIANTS["pcbf_tight_noexit"] = ({"reach_model": "combined", "decay_ref": "aged", "vel_window": 0.45,
+                                        "reach_dt": 0.005, "tau_points": 96}, False)
+for _w in (0.3, 0.45, 0.6, 0.8):
+    PCBF_VARIANTS[f"pcbf_cde_w{int(_w * 100)}"] = (
+        {"reach_model": "combined", "decay_ref": "aged", "vel_window": _w}, True)
+
+
 def make_controller(name: str, fp: FilterParams):
     if name == "none":
         return NoFilter(fp)
@@ -104,6 +126,10 @@ def make_controller(name: str, fp: FilterParams):
         return FixedStop(fp, float(name[5:]))
     if name == "cbf_plain":
         return PlainCBF(fp)
+    if name in PCBF_VARIANTS:
+        c = PredictiveCBF(fp)
+        c.name = name
+        return c
     if name in ("pcbf", "pcbf2"):
         c = PredictiveCBF(fp)
         c.name = name

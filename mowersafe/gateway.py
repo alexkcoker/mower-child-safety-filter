@@ -18,7 +18,7 @@ from dataclasses import astuple
 from .authorization import Authorizer
 from .commands import HUMAN_TYPES, MOTION_TYPES, STOP_TYPES, Reason, Validator, recognizes_stop
 from .config import FilterParams, GatewayParams
-from .filter import BIG, MowerView, TrackView
+from .filter import BIG, Decision, MowerView, TrackView
 from .handoff import AWAITING, LOCKED, MOWING, RELEASING, STOPPING, Handoff, NVRAM
 from .perception import Tracker
 from .records import AlertChannel, RecordLog
@@ -47,7 +47,7 @@ class MowerGateway:
                  sensors=("A",), latency_assumed=None, zones=(), record_log: RecordLog,
                  alerts: AlertChannel, watchdog=None, nvram: NVRAM | None = None,
                  step_records=True, track_memory=4.0, sensor_geom=None, exit_band=1.0,
-                 exit_unseen_s=0.15):
+                 exit_unseen_s=0.15, exit_v_out=0.2):
         self.__hw = hw
         self.__cap = gateway_cap
         self.__fp = fp
@@ -74,6 +74,7 @@ class MowerGateway:
         self.sensor_geom = dict(sensor_geom or {})
         self.exit_band = exit_band
         self.exit_unseen_s = exit_unseen_s
+        self.exit_v_out = exit_v_out
         self.last_rx = {s: None for s in self.sensors}
         self.active = None
         self.last_valid_rx = None
@@ -83,6 +84,10 @@ class MowerGateway:
         self.frozen = False
         self.events = []          # (t, reason) of stops, for metrics
         self.last_decision = None
+        self.last_stop_cause = None
+        self.attribute_stops = False
+        self.shadow = False          # counterfactual mode for stop labels (simulation analysis only)
+        self.shadow_t = None
         self.filter_times = []
         self.now = 0.0
         if self.handoff.locked:
@@ -118,6 +123,7 @@ class MowerGateway:
             for tr in self.tracker.tracks:
                 if tr.last_t >= min(t for t, _ in batch) - 1e-9:
                     tr.seen_pose = pose      # mower pose when this track was last seen
+                    tr.last_rx = now         # delivery time of its last detection
 
     def sensors_healthy(self, now):
         for s in self.sensors:
@@ -141,17 +147,25 @@ class MowerGateway:
     def _drop_exited(self, now):
         if not self.sensor_geom or not self.sensors_healthy(now):
             return
+        # only when every sensor sees all around: with a narrow field of view a
+        # person can vanish by stepping out of view sideways, not out of range,
+        # and come back unseen (found in the Phase 4 180-degree dart case)
+        if any(g[1] < 360.0 for s, g in self.sensor_geom.items() if s in self.sensors):
+            return
         keep = []
         for tr in self.tracker.tracks:
-            unseen = now - tr.last_t
+            # time since the last delivered detection (not since the reading
+            # timestamp, which is already latency_assumed in the past)
+            unseen = now - getattr(tr, "last_rx", tr.last_t)
             pose = getattr(tr, "seen_pose", None)
             if pose is not None and unseen > self.exit_unseen_s and tr.vel_valid:
                 # outward radial speed relative to the mower when last seen
                 dx, dy = tr.x - pose.x, tr.y - pose.y
                 d = math.hypot(dx, dy) + 1e-9
                 v_out = (tr.vx * dx + tr.vy * dy) / d
-                if v_out > 0.5 and all(self._edge_margin(tr.x, tr.y, pose, g) < self.exit_band
-                                       for s, g in self.sensor_geom.items() if s in self.sensors):
+                # only through the far range boundary
+                if v_out > self.exit_v_out and all(g[0] - d < self.exit_band
+                                                   for s, g in self.sensor_geom.items() if s in self.sensors):
                     continue   # was leaving the covered area; sensors healthy since
             keep.append(tr)
         self.tracker.tracks = keep
@@ -349,7 +363,21 @@ class MowerGateway:
         d = self.controller.decide(m, v_nom, w_nom, tracks, self.zones)
         self.filter_times.append(_t.perf_counter() - t0)
         self.last_decision = d
+        if d.action == "BACKUP" and self.shadow and self.shadow_t is None \
+                and d.reason == "STOP_NO_SAFE_OPTION":
+            # analysis only (counterfactual run): note the stop, keep mowing
+            # unfiltered from here on, so the simulator can check whether
+            # anyone would actually have come into danger
+            self.shadow_t = now
+            from .baselines import NoFilter
+            self.controller = NoFilter(self.__fp)
+            d = Decision(v_nom, w_nom, "NOMINAL", d.H, "SHADOW", 1)
+            self.last_decision = d
         if d.action == "BACKUP":
+            if self.attribute_stops and d.reason == "STOP_NO_SAFE_OPTION" and \
+                    hasattr(self.controller, "attribute") and tracks:
+                # diagnostic only, computed after the decision was made
+                self.last_stop_cause = self.controller.attribute(m, v_nom, w_nom, tracks)
             return self._stop(now, d.reason, f"H={d.H:.3f}", cmd["id"] if cmd else None)
         if not self._record(now, cmd, d, tracks, d.reason):
             return self._stop(now, Reason.LOG_FAILED, "record write failed",

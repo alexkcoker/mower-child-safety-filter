@@ -269,6 +269,8 @@ def main():
         def p(k, met="harm"):
             e = m[k][met]
             return f"{100*e['p']:.1f}% (95% CI {100*e['lo']:.1f}-{100*e['hi']:.1f}%)"
+        def pn(k):
+            return f"{100*S['nuis'][k]['unneeded']['p']:.1f}%"
         n = m["runs_at|pcbf"]["harm"]["n"]
         ca = S["main_classes"].get("appears|pcbf", {})
         n_h = sum(ca.values())
@@ -278,7 +280,9 @@ def main():
                       "fixed 8 m stop %s;  predictive CBF %s" % (p("runs_at|fixed8"), p("runs_at|pcbf")),
                       "Child appears 3-6 m away, harm with predictive CBF: %s" % p("appears|pcbf"),
                       "(%d of %d harms: physically unavoidable even with an instant stop)" % (ca.get("a_unavoidable", 0), n_h),
-                      "Child passes safely, unneeded stops with predictive CBF: %s" % p("passes|pcbf", "unneeded")],
+                      "Child passes 2.5-8 m, stops with predictive CBF: %s" % p("passes|pcbf", "unneeded")]
+                     + (["Passing 3-12 m, never in danger (1.5 s blade): stops %s, tight-reach filter %s" % (
+                         pn("grid|passes|pcbf|1.5|all"), pn("grid|passes|pcbf_tight|1.5|all"))] if "nuis" in S else []),
                      sub=f"Numbers read from {summ_path}. Zero harm in n trials is not zero risk."))
         hold(7, card(["Known failure that remains",
                       "If the sensor never detects the child but reports itself healthy,",

@@ -1,0 +1,34 @@
+[
+ {
+  "window_s": 0.3,
+  "readings": 7,
+  "sigma_v": 0.189,
+  "noise_term": 0.567,
+  "lag_term": 0.45,
+  "e_v": 1.017
+ },
+ {
+  "window_s": 0.45,
+  "readings": 10,
+  "sigma_v": 0.11,
+  "noise_term": 0.33,
+  "lag_term": 0.675,
+  "e_v": 1.005
+ },
+ {
+  "window_s": 0.6,
+  "readings": 13,
+  "sigma_v": 0.074,
+  "noise_term": 0.222,
+  "lag_term": 0.9,
+  "e_v": 1.122
+ },
+ {
+  "window_s": 0.8,
+  "readings": 17,
+  "sigma_v": 0.05,
+  "noise_term": 0.149,
+  "lag_term": 1.2,
+  "e_v": 1.349
+ }
+]

@@ -1,0 +1,122 @@
+[
+ {
+  "blade_s": 0.5,
+  "hazard_s": 0.55,
+  "mower_stop_m": 0.15,
+  "person": "standing still",
+  "danger_m": 1.56,
+  "danger_outer_m": 1.59,
+  "trigger_pcbf_m": 2.74,
+  "trigger_pcbf_tight_m": 2.71
+ },
+ {
+  "blade_s": 0.5,
+  "hazard_s": 0.55,
+  "mower_stop_m": 0.15,
+  "person": "running at the mower, 4 m/s",
+  "danger_m": 3.54,
+  "danger_outer_m": 3.57,
+  "trigger_pcbf_m": 4.45,
+  "trigger_pcbf_tight_m": 4.42
+ },
+ {
+  "blade_s": 0.5,
+  "hazard_s": 0.55,
+  "mower_stop_m": 0.15,
+  "person": "running sideways, 3 m/s",
+  "danger_m": 0.98,
+  "danger_outer_m": 1.01,
+  "trigger_pcbf_m": 1.68,
+  "trigger_pcbf_tight_m": 1.62
+ },
+ {
+  "blade_s": 0.5,
+  "hazard_s": 0.55,
+  "mower_stop_m": 0.15,
+  "person": "running away, 3 m/s",
+  "danger_m": 0.96,
+  "danger_outer_m": 0.97,
+  "trigger_pcbf_m": 0.89,
+  "trigger_pcbf_tight_m": 0.86
+ },
+ {
+  "blade_s": 1.0,
+  "hazard_s": 1.05,
+  "mower_stop_m": 0.15,
+  "person": "standing still",
+  "danger_m": 2.76,
+  "danger_outer_m": 2.79,
+  "trigger_pcbf_m": 4.7,
+  "trigger_pcbf_tight_m": 4.65
+ },
+ {
+  "blade_s": 1.0,
+  "hazard_s": 1.05,
+  "mower_stop_m": 0.15,
+  "person": "running at the mower, 4 m/s",
+  "danger_m": 5.79,
+  "danger_outer_m": 5.81,
+  "trigger_pcbf_m": 6.76,
+  "trigger_pcbf_tight_m": 6.69
+ },
+ {
+  "blade_s": 1.0,
+  "hazard_s": 1.05,
+  "mower_stop_m": 0.15,
+  "person": "running sideways, 3 m/s",
+  "danger_m": 0.98,
+  "danger_outer_m": 1.01,
+  "trigger_pcbf_m": 2.98,
+  "trigger_pcbf_tight_m": 2.86
+ },
+ {
+  "blade_s": 1.0,
+  "hazard_s": 1.05,
+  "mower_stop_m": 0.15,
+  "person": "running away, 3 m/s",
+  "danger_m": 0.96,
+  "danger_outer_m": 0.98,
+  "trigger_pcbf_m": 1.13,
+  "trigger_pcbf_tight_m": 1.05
+ },
+ {
+  "blade_s": 1.5,
+  "hazard_s": 1.55,
+  "mower_stop_m": 0.15,
+  "person": "standing still",
+  "danger_m": 4.71,
+  "danger_outer_m": 4.75,
+  "trigger_pcbf_m": 7.43,
+  "trigger_pcbf_tight_m": 6.92
+ },
+ {
+  "blade_s": 1.5,
+  "hazard_s": 1.55,
+  "mower_stop_m": 0.15,
+  "person": "running at the mower, 4 m/s",
+  "danger_m": 8.04,
+  "danger_outer_m": 8.07,
+  "trigger_pcbf_m": 9.09,
+  "trigger_pcbf_tight_m": 8.95
+ },
+ {
+  "blade_s": 1.5,
+  "hazard_s": 1.55,
+  "mower_stop_m": 0.15,
+  "person": "running sideways, 3 m/s",
+  "danger_m": 0.98,
+  "danger_outer_m": 1.01,
+  "trigger_pcbf_m": 5.42,
+  "trigger_pcbf_tight_m": 5.22
+ },
+ {
+  "blade_s": 1.5,
+  "hazard_s": 1.55,
+  "mower_stop_m": 0.15,
+  "person": "running away, 3 m/s",
+  "danger_m": 0.96,
+  "danger_outer_m": 0.98,
+  "trigger_pcbf_m": 2.38,
+  "trigger_pcbf_tight_m": 2.24
+ }
+]

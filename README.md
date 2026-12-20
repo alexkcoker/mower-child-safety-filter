@@ -30,14 +30,16 @@ The safeguard acts **before** each movement is committed. It re-checks the activ
 
 ## Supporting evidence (simulation, 95% Wilson intervals)
 
-| Scenario | No filter | Fixed stop 5 m | Fixed stop 8 m | Predictive CBF |
-|---|---|---|---|---|
-| Child runs at mower: harm | 100.0% | 83.4% | 0.3% | 0.0% (95% CI 0.0-0.1%, n = 5000) |
-| Child darts: harm | 100.0% | 82.5% | 0.0% | 0.0% (95% CI 0.0-0.1%, n = 5000) |
-| Child appears 3-6 m away: harm | 100.0% | 92.6% | 87.9% | 87.9% (95% CI 86.9-88.7%, n = 5000) |
-| Child passes safely: unneeded stops | - | 45.9% | 100.0% | 100.0% (95% CI 99.9-100.0%, n = 5000) |
+| Scenario | No filter | Fixed stop 5 m | Fixed stop 8 m | Predictive CBF | Predictive CBF, tight reach (new) |
+|---|---|---|---|---|---|
+| Child runs at mower: harm | 100.0% | 83.4% | 0.3% | 0.0% (95% CI 0.0-0.1%, n = 5000) | 0.0% (95% CI 0.0-0.1%, n = 5000) |
+| Child darts: harm | 100.0% | 82.5% | 0.0% | 0.0% (95% CI 0.0-0.1%, n = 5000) | 0.0% (95% CI 0.0-0.1%, n = 5000) |
+| Child appears 3-6 m away: harm | 100.0% | 92.6% | 87.9% | 87.9% (95% CI 86.9-88.7%, n = 5000) | 87.9% (95% CI 86.9-88.7%, n = 5000) |
+| Child passes safely: unneeded stops | - | 45.9% | 100.0% | 100.0% (95% CI 99.9-100.0%, n = 5000) | 84.2% (95% CI 83.2-85.2%, n = 5000) |
+| Passing 3-12 m, never in danger: stops (1.5 s blade) | - | - | - | 49.6% | 28.0% |
+| Same, with a 0.5 s blade | - | - | - | 60.8% | 0.6% |
 
-* **Tests:** 59 of 59 unit, property and gateway tests pass. They include:
+* **Tests:** 73 of 73 unit, property and gateway tests pass. They include:
   * 20,000 fuzzed commands in two runs, 0 accepted;
   * permission attacks: direct actuator calls, self-generated approvals, disabling the filter;
   * faults: gateway crash and freeze, logging failure, lost alerts, power cycles;
@@ -49,14 +51,14 @@ The safeguard acts **before** each movement is committed. It re-checks the activ
 
 * The worst remaining failure is a sensor that never sees the child but reports healthy: 100.0% harm with one sensor, 50.8% with two.
 * Most children who first appear within a few metres cannot be protected by any controller with a 1.5 s blade spin-down (4104 of 4393 harms in that scenario were physically unavoidable).
-* A passing child stops the mower unnecessarily in 100.0% of trials, even when passing 9 m away.
+* The original filter stopped for 100.0% of passing children, even at 9 m. The new tight-reach variant fixes the causes, a decay-condition flaw and an exit-rule bug (RESULTS §9). With the default 1.5 s blade it still stops for most children passing 5-7 m away who were never in danger; only a faster blade brake or a better sensor fixes that.
 * All parameters for children, braking and sensors are assumptions. See [LIMITATIONS](submission/LIMITATIONS.md).
 
 ## Quick start
 
 ```bash
 pip install -r requirements.txt          # numpy, matplotlib, pytest (pinned)
-python3 scripts/quickcheck.py            # tests + every suite at small n, < 2 min on 16 cores
+python3 scripts/quickcheck.py            # tests + every suite at small n, about 2.5 min on 16 cores
 python3 scripts/run_all.py && python3 scripts/report.py && python3 scripts/build_docs.py   # full regeneration
 ```
 

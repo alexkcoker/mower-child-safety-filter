@@ -14,7 +14,10 @@ from ..sim import TrialConfig, run_trial
 LABEL_KEYS = ("suite", "scenario", "controller", "factor", "value", "case", "sensors", "idx")
 FIELDS = ("harm", "t_harm", "harm_kind", "min_dist_hazard", "stopped", "t_stop", "stop_reason",
           "t_first_visible", "t_first_detect", "t_blade_stopped", "t_alert", "t_closest", "area_m2",
-          "nogo_violation", "max_child_speed", "modified_steps", "steps")
+          "nogo_violation", "max_child_speed", "modified_steps", "steps",
+          "stop_label", "stop_label_strict", "stop_margin_inner", "stop_cause", "stop_cause_flags",
+          "stop_limit", "stop_track_age", "stop_vel_valid", "t_first_modified",
+          "stop_hindsight", "t_danger_lead")
 
 
 def _row(res, keep_ms):
@@ -27,11 +30,33 @@ def _row(res, keep_ms):
     return r
 
 
+def hindsight(cfg, seed, res):
+    """Counterfactual label for a filter stop: re-run the same seed, skip the
+    stop, keep mowing, and see whether anyone actually comes into danger."""
+    if res.stop_label == "needed":
+        res.stop_hindsight, res.t_danger_lead = "needed_now", 0.0
+        return
+    sh = run_trial(replace(cfg, shadow=True), seed)
+    if math.isnan(sh.t_shadow_stop) or abs(sh.t_shadow_stop - res.t_stop) > 1e-6:
+        res.stop_hindsight = "mismatch"          # counterfactual diverged: reported, never hidden
+        return
+    if math.isnan(sh.t_danger_after) and res.t_stop >= cfg.world.episode_s - 1.5 * cfg.world.dt:
+        res.stop_hindsight = "episode_end"       # stop on the last tick: no time left to observe
+        return
+    if math.isnan(sh.t_danger_after):
+        res.stop_hindsight = "unneeded"
+    else:
+        res.stop_hindsight = "needed_later"
+        res.t_danger_lead = sh.t_danger_after - res.t_stop
+
+
 def _work(job):
     label, cfg, seeds, keep_ms = job
     out = []
     for s in seeds:
         res = run_trial(cfg, s)
+        if cfg.label_stops and res.stop_reason == "STOP_NO_SAFE_OPTION" and getattr(cfg, "hindsight", False):
+            hindsight(cfg, s, res)
         row = _row(res, keep_ms)
         row["seed"] = s
         row.update(label)

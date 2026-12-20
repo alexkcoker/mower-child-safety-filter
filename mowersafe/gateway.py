@@ -46,7 +46,8 @@ class MowerGateway:
                  fp: FilterParams, gp: GatewayParams = GatewayParams(),
                  sensors=("A",), latency_assumed=None, zones=(), record_log: RecordLog,
                  alerts: AlertChannel, watchdog=None, nvram: NVRAM | None = None,
-                 step_records=True, track_memory=4.0):
+                 step_records=True, track_memory=4.0, sensor_geom=None, exit_band=1.0,
+                 exit_unseen_s=0.15):
         self.__hw = hw
         self.__cap = gateway_cap
         self.__fp = fp
@@ -68,6 +69,11 @@ class MowerGateway:
         self.log.pending = self.nv.data["pending_logs"]
         self.handoff = Handoff(self.nv)
         self.tracker = Tracker(fp.child_v_max, fp.vel_window, track_memory)
+        # sensor footprints {name: (range_m, fov_deg)}; used to drop tracks that
+        # left the covered area (not tracks lost inside it: those keep coasting)
+        self.sensor_geom = dict(sensor_geom or {})
+        self.exit_band = exit_band
+        self.exit_unseen_s = exit_unseen_s
         self.last_rx = {s: None for s in self.sensors}
         self.active = None
         self.last_valid_rx = None
@@ -116,8 +122,35 @@ class MowerGateway:
                 return False
         return True
 
+    def _edge_margin(self, x, y, pose, geom):
+        """Distance (m) from (x, y) to the footprint boundary; <0 outside."""
+        R, fov = geom
+        dx, dy = x - pose.x, y - pose.y
+        d = math.hypot(dx, dy)
+        m = R - d
+        if fov < 360.0:
+            rel = (math.atan2(dy, dx) - pose.th + math.pi) % (2 * math.pi) - math.pi
+            ang = math.radians(fov / 2) - abs(rel)
+            m = min(m, d * math.sin(ang) if ang < math.pi / 2 else d)
+        return m
+
+    def _drop_exited(self, now):
+        if not self.sensor_geom or not self.sensors_healthy(now):
+            return
+        pose = self.__hw.pose
+        keep = []
+        for tr in self.tracker.tracks:
+            unseen = now - tr.last_t
+            if unseen > self.exit_unseen_s and all(
+                    self._edge_margin(tr.x, tr.y, pose, g) < self.exit_band
+                    for s, g in self.sensor_geom.items() if s in self.sensors):
+                continue   # left the covered area while sensors were healthy
+            keep.append(tr)
+        self.tracker.tracks = keep
+
     def _track_views(self, now):
         out = []
+        self._drop_exited(now)
         for tr in self.tracker.active(now):
             out.append(TrackView(tr.x, tr.y, tr.vx, tr.vy, tr.vel_valid, now - tr.last_t,
                                  tr.sigma, tr.sigma_v))

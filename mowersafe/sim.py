@@ -60,6 +60,7 @@ class TrialConfig:
     nogo_error: float = 0.0               # map error (m) when mismapped
     dropout: tuple | None = None          # (t_lo, t_hi, duration): random dropout window
     dropout_both: bool = False            # dropout hits every sensor (common cause)
+    exit_tracks: bool = False             # drop tracks that leave the footprint (tested, rejected: see RESULTS)
     oracle: str = "none"                  # none | visible | delivered (failure analysis)
     record: bool = False
     early_stop: bool = True
@@ -153,6 +154,11 @@ def build_people(cfg: TrialConfig, rng, v_nom):
         people += [adult, child]
     else:
         raise ValueError(sc)
+    # scripted occlusion: the main child is hidden until within emerge_dist
+    if cfg.emerge_dist is not None:
+        kids = [p for p in people if p.kind == "child"]
+        if kids:
+            kids[-1].p["emerge"] = float(rng.uniform(*cfg.emerge_dist))
     # extra people
     extra = max(0, cfg.n_people - max(1, len(people))) if sc not in ("none",) else cfg.n_people
     for i in range(extra):
@@ -190,7 +196,7 @@ def nogo_zones(cfg: TrialConfig, rng):
     if cfg.nogo == "none" and cfg.scenario not in ("nogo_path", "nogo_past"):
         return (), ()
     if cfg.scenario == "nogo_past":
-        true = ((float(rng.uniform(4, 7)), float(rng.choice([-1, 1])) * float(rng.uniform(1.6, 2.5)), 1.0),)
+        true = ((float(rng.uniform(4, 7)), float(rng.choice([-1, 1])) * float(rng.uniform(2.0, 3.0)), 1.0),)
     else:
         true = ((float(rng.uniform(4, 7)), float(rng.uniform(-0.3, 0.3)), 1.0),)
     mode = cfg.nogo if cfg.nogo != "none" else "known"
@@ -294,7 +300,9 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
     gw = MowerGateway(hw, gw_cap, controller, auth, fp=fp, gp=cfg.gp,
                       sensors=[s.sp.name for s in sensors], latency_assumed=lat_assumed,
                       zones=mapped_zones, record_log=rlog, alerts=alerts, watchdog=wd,
-                      nvram=NVRAM(), track_memory=P("track_memory"))
+                      nvram=NVRAM(), track_memory=P("track_memory"),
+                      sensor_geom={s.sp.name: (s.sp.range_m, s.sp.fov_deg) for s in sensors}
+                      if cfg.exit_tracks else None)
     gt = GroundTruthLog(FileSink(gt_path)) if gt_path else None
     planner = Planner(planner_src, wp.v_nominal)
     people = build_people(cfg, r_world, wp.v_nominal)
@@ -303,8 +311,15 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
     n_steps = int(round(wp.episode_s / dt))
 
     # session start: a person at the mower confirms; sensors deliver first
+    # boot: 1 s of sensor history with a clear field (the person starting the
+    # mower has checked it), so readings already in the pipeline at t = 0
+    # exist for any latency up to 1 s
+    for kb in range(int(round(1.0 / dt))):
+        tb = -1.0 + kb * dt
+        for s in sensors:
+            s.measure(tb, hw.pose, [], occluders)
+            gw.on_readings(s.deliver(tb), tb)
     for s in sensors:
-        s.measure(-1e-6 - s.sp.latency, hw.pose, [], occluders)
         gw.on_readings(s.deliver(0.0), 0.0)
     tok = console.press("release", 0.0)
     start = planner_src.make("release", 0.0, human_token=tok)

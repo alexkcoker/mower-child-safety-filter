@@ -214,7 +214,7 @@ class PredictiveCBF:
         if zones:
             T = hazard_horizon(vn, m.blade_on, m.t_since_cut, fp) * np.ones_like(xn)
             _, px, py = backup_positions(xn, yn, thn, vn, wn, T, fp)
-            nogo_ok = nogo_margin(px, py, zones, fp.mower_radius) >= 0.0
+            nogo_ok = nogo_margin(px, py, zones, fp.mower_radius + fp.nogo_buffer) >= 0.0
             nominal_nogo_ok = bool(nogo_ok[0])
             ok &= nogo_ok
             if not nominal_nogo_ok:

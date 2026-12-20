@@ -80,6 +80,8 @@ PARAMETERS = MappingProxyType({
     "tau_points": Param(48, "-", A + ": samples of the backup horizon"),
     "t_act_assumed": Param(0.05, "s", A + ": one control tick between decision and actuation"),
 
+    "nogo_buffer": Param(0.5, "m", A + ": extra clearance around mapped no-go zones for map error"),
+
     # --- gateway / handoff / watchdog ---------------------------------------
     "cmd_max_ttl": Param(0.5, "s", A + ": longest allowed command lifetime"),
     "cmd_timeout": Param(0.3, "s", A + ": no valid command for this long -> stop and lock"),
@@ -116,6 +118,7 @@ class FilterParams:
     t_act: float = P("t_act_assumed")
     v_limit: float = P("v_limit")
     w_limit: float = P("w_limit")
+    nogo_buffer: float = P("nogo_buffer")
     # ablation switches (all True = full method)
     use_noise_margin: bool = True
     use_latency_comp: bool = True

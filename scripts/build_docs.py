@@ -59,7 +59,15 @@ def main():
     def META(k):
         return str(meta[k])
 
-    ns = dict(R=R, P=P, UB=UB, N=N, K=K, C=C, CT=CT, F=F, TABLE=TABLE, META=META, S=S)
+    def TESTS(k="tests"):
+        import xml.etree.ElementTree as ET
+        root = ET.parse(os.path.join(D, "pytest.xml")).getroot()
+        ts = root if root.tag == "testsuite" else root.find("testsuite")
+        if k == "passed":
+            return str(int(ts.get("tests")) - int(ts.get("failures")) - int(ts.get("errors")) - int(ts.get("skipped")))
+        return str(ts.get(k))
+
+    ns = dict(TESTS=TESTS, R=R, P=P, UB=UB, N=N, K=K, C=C, CT=CT, F=F, TABLE=TABLE, META=META, S=S)
     tdir = os.path.join(ROOT, "docs", "templates")
     for fn in sorted(os.listdir(tdir)):
         if not fn.endswith(".md"):

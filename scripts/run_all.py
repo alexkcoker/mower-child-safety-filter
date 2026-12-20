@@ -57,6 +57,11 @@ def main():
              s2=40 if q else 5000, ofat=12 if q else 500, comb=120 if q else 10000,
              adv=40 if q else 600, within=60 if q else 3000)
     only = set(a.only.split(",")) if a.only else None
+    if not only or "tests" in only:
+        import subprocess
+        rc = subprocess.run([sys.executable, "-m", "pytest", "-q", "tests",
+                             f"--junitxml={os.path.join(out, 'pytest.xml')}"]).returncode
+        print("[tests] exit code", rc, flush=True)
     meta = {"quick": q, "n": N, "started": time.strftime("%Y-%m-%d %H:%M:%S")}
     plan = [("main", suites.main_jobs(N["main"]), True),
             ("range", suites.range_jobs(N["rng"]), False),

@@ -344,6 +344,21 @@ def main():
             cc = class_counts(json.load(open(p)), k)
             S[f"{nm}_classes"] = {f"{a[0]}|{a[1]}": dict(b) for a, b in cc.items()}
 
+    # ---------------- phase 4 improvement (held-out seeds)
+    ip = os.path.join(raw, "improve.jsonl.gz")
+    if os.path.exists(ip):
+        ir = load(ip)
+        isum = summarize(ir, ["case", "value", "factor"])
+        from mowersafe.experiments.suites import improve_cases
+        il = ["| Case | Blade stop (s) | Harm, exit rule off | Harm, exit rule on | Stops, off | Stops, on |",
+              "|---|---|---|---|---|---|"]
+        for case in improve_cases():
+            for tb in ("0.5", "1.5"):
+                a_, b_ = isum[(case, tb, "exit_off", "pcbf")], isum[(case, tb, "exit_on", "pcbf")]
+                il.append(f"| {case} | {tb} | {fr(a_['harm'])} | {fr(b_['harm'])} | {fr(a_['stopped'])} | {fr(b_['stopped'])} |")
+        T["improve"] = "\n".join(il)
+        S["improve"] = {f"{k[0]}|{k[1]}|{k[2]}": {"harm": v["harm"], "stopped": v["stopped"]} for k, v in isum.items()}
+
     # ---------------- adversarial
     adv = json.load(open(os.path.join(raw, "adversarial.json")))
     S["adversarial"] = adv

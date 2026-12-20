@@ -63,7 +63,8 @@ def main():
             ("day4", suites.day4_jobs(N["day4"]), False),
             ("sensor2", suites.sensor2_jobs(N["s2"]), False),
             ("ofat", suites.ofat_jobs(N["ofat"]), False),
-            ("combined", suites.combined_jobs(N["comb"]), False)]
+            ("combined", suites.combined_jobs(N["comb"]), False),
+            ("improve", suites.improve_jobs(40 if q else 2000), False)]
     for name, jobs, keep_ms in plan:
         if only and name not in only:
             continue

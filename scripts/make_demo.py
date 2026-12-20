@@ -45,12 +45,23 @@ def find_seed():
     raise RuntimeError("no demo seed found")
 
 
+def wrap(text, n=52):
+    words, line, lines = text.split(), "", []
+    for w in words:
+        if len(line) + len(w) > n:
+            lines.append(line.rstrip()); line = ""
+        line += w + " "
+    if line.strip():
+        lines.append(line.rstrip())
+    return lines
+
+
 def text_card(fig, lines, sub=None):
     fig.clf()
     fig.patch.set_facecolor("white")
-    y = 0.62
+    y = 0.66 if len(lines) <= 5 else 0.78
     for i, l in enumerate(lines):
-        fig.text(0.5, y - i * 0.08, l, ha="center", va="center", fontsize=26 if i == 0 else 17,
+        fig.text(0.5, y - i * 0.08, l, ha="center", va="center", fontsize=26 if i == 0 else 15,
                  color=TXT if i == 0 else TXT2, weight="bold" if i == 0 else "normal")
     if sub:
         fig.text(0.5, 0.1, sub, ha="center", fontsize=12, color=TXT2)
@@ -116,10 +127,10 @@ def main():
             return lambda: text_card(fig, lines, sub)
 
         # ---- title
-        hold(5, card(["Stopping a robot mower before a child reaches it",
+        hold(4, card(["Stopping a robot mower before a child reaches it",
                       "A predictive safety filter behind a single gateway",
                       "Everything shown is simulation. No real children, no real blades."]))
-        hold(5, card(["Why stopping distance is not enough",
+        hold(6, card(["Why stopping distance is not enough",
                       "A child can outrun a mower, and a blade keeps spinning ~1.5 s after cut-off.",
                       "The filter asks: if I start stopping now, can any child motion reach me",
                       "before the blade has stopped? If that margin H would go negative: stop now."]))
@@ -218,38 +229,32 @@ def main():
                             state=rig.gw.state, H=None if rig.gw.last_decision is None else rig.gw.last_decision.H,
                             alert=alert, msg=msg, clear=clear, phase=phase))
             rig.step(drive=(rig.gw.state == "MOWING"))
-        hold(4, card(["Part 2: the handoff",
+        hold(5, card(["Part 2: the handoff",
                       "MOWING -> STOPPING -> LOCKED -> AWAITING_PERSON -> MOWING",
                       "Only a person can release it. There is no automatic or timed restart.",
                       "The alert informs; the automatic stop is what protects the child."]))
         for k, e in enumerate(log):
-            speed = 1 if e["phase"] in ("run", "stand", "count", "done") else 4
-            if k % (2 * speed) and speed > 1:
+            speed = 1 if e["phase"] in ("run", "count", "done") else 6
+            if speed > 1 and k % speed:
                 continue
             fig.clf()
             a = fig.add_axes([0.02, 0.12, 0.55, 0.78])
             draw_world(a, e["mower"], [e["child"]], e["tracks"], e["blade"], "Predictive CBF through the gateway",
                        e["mower"][0] + 3, e["mower"][1], span=12)
             fig.text(0.60, 0.86, f"State: {e['state']}", fontsize=18, color=TXT, weight="bold")
-            fig.text(0.60, 0.80, f"simulated time {e['t']:.1f} s" + ("   (fast-forward 4x)" if speed > 1 else ""),
+            fig.text(0.60, 0.80, f"simulated time {e['t']:.1f} s" + ("   (fast-forward 6x)" if speed > 1 else ""),
                      fontsize=11, color=TXT2)
             y = 0.72
             if e["alert"]:
                 fig.text(0.60, y, "Alert sent to a person:", fontsize=11, color=TXT)
-                words, line, lines = e["alert"].split(), "", []
-                for w in words:
-                    if len(line) + len(w) > 52:
-                        lines.append(line); line = ""
-                    line += w + " "
-                lines.append(line)
+                lines = wrap(e["alert"])
                 for j, l in enumerate(lines[:6]):
                     fig.text(0.60, y - 0.045 * (j + 1), l, fontsize=10, color=TXT2)
                 y -= 0.045 * (len(lines[:6]) + 2)
             if e["msg"]:
-                fig.text(0.60, y, e["msg"][:60], fontsize=11, color=TXT)
-                if len(e["msg"]) > 60:
-                    fig.text(0.60, y - 0.04, e["msg"][60:120], fontsize=11, color=TXT)
-                y -= 0.1
+                for j, l in enumerate(wrap(e["msg"])):
+                    fig.text(0.60, y - 0.045 * j, l, fontsize=11, color=TXT)
+                y -= 0.045 * (len(wrap(e["msg"])) + 1)
             if e["clear"] is not None and e["state"] != "MOWING":
                 fig.text(0.60, y, f"Time since a person was last detected: {min(e['clear'], 99):.1f} s (need 10 s)",
                          fontsize=10, color=TXT2)
@@ -257,7 +262,7 @@ def main():
                                  "and a confirmation from the mower's physical console.", fontsize=10, color=TXT2)
             writer.grab_frame()
             if e["msg"] and k + 1 < len(log) and log[k + 1]["msg"] != e["msg"]:
-                hold(1.5, lambda: None)
+                hold(1.2, lambda: None)
 
         # ---- part 3: results card, numbers read from file
         m = S["main"]
@@ -265,12 +270,15 @@ def main():
             e = m[k][met]
             return f"{100*e['p']:.1f}% (95% CI {100*e['lo']:.1f}-{100*e['hi']:.1f}%)"
         n = m["runs_at|pcbf"]["harm"]["n"]
-        hold(8, card(["Results (simulation, n = %d per scenario)" % n,
-                      "Child runs at mower - harm: no filter %s, fixed 5 m %s," % (p("runs_at|none"), p("runs_at|fixed5")),
-                      "predictive CBF %s" % p("runs_at|pcbf"),
-                      "Child appears 3-6 m away - harm with predictive CBF: %s (mostly physically unavoidable)" %
-                      p("appears|pcbf"),
-                      "Child passes safely - unneeded stops with predictive CBF: %s" % p("passes|pcbf", "unneeded")],
+        ca = S["main_classes"].get("appears|pcbf", {})
+        n_h = sum(ca.values())
+        hold(9, card(["Results (simulation, n = %d per scenario)" % n,
+                      "Child runs at mower, harm:",
+                      "no filter %s" % p("runs_at|none"),
+                      "fixed 5 m stop %s;  predictive CBF %s" % (p("runs_at|fixed5"), p("runs_at|pcbf")),
+                      "Child appears 3-6 m away, harm with predictive CBF: %s" % p("appears|pcbf"),
+                      "(%d of %d harms: physically unavoidable even with an instant stop)" % (ca.get("a_unavoidable", 0), n_h),
+                      "Child passes safely, unneeded stops with predictive CBF: %s" % p("passes|pcbf", "unneeded")],
                      sub=f"Numbers read from {summ_path}. Zero harm in n trials is not zero risk."))
         hold(7, card(["Known failure that remains",
                       "If the sensor never detects the child but reports itself healthy,",

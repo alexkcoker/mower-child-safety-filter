@@ -114,6 +114,10 @@ class MowerGateway:
                 batch.append((t_est, d))
         if batch:
             self.tracker.update(batch)
+            pose = self.__hw.pose
+            for tr in self.tracker.tracks:
+                if tr.last_t >= min(t for t, _ in batch) - 1e-9:
+                    tr.seen_pose = pose      # mower pose when this track was last seen
 
     def sensors_healthy(self, now):
         for s in self.sensors:
@@ -137,14 +141,18 @@ class MowerGateway:
     def _drop_exited(self, now):
         if not self.sensor_geom or not self.sensors_healthy(now):
             return
-        pose = self.__hw.pose
         keep = []
         for tr in self.tracker.tracks:
             unseen = now - tr.last_t
-            if unseen > self.exit_unseen_s and all(
-                    self._edge_margin(tr.x, tr.y, pose, g) < self.exit_band
-                    for s, g in self.sensor_geom.items() if s in self.sensors):
-                continue   # left the covered area while sensors were healthy
+            pose = getattr(tr, "seen_pose", None)
+            if pose is not None and unseen > self.exit_unseen_s and tr.vel_valid:
+                # outward radial speed relative to the mower when last seen
+                dx, dy = tr.x - pose.x, tr.y - pose.y
+                d = math.hypot(dx, dy) + 1e-9
+                v_out = (tr.vx * dx + tr.vy * dy) / d
+                if v_out > 0.5 and all(self._edge_margin(tr.x, tr.y, pose, g) < self.exit_band
+                                       for s, g in self.sensor_geom.items() if s in self.sensors):
+                    continue   # was leaving the covered area; sensors healthy since
             keep.append(tr)
         self.tracker.tracks = keep
 

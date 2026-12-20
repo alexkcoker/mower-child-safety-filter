@@ -1,0 +1,5 @@
+# Pinned versions used to produce results/ (Python 3.13.12, Linux x86_64)
+numpy==2.4.6
+matplotlib==3.10.8
+pytest==9.0.3
+# ffmpeg (system package) is needed only to render the demo video

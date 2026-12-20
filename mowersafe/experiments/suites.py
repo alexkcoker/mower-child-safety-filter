@@ -305,3 +305,32 @@ def classify(cfg: TrialConfig, seed: int):
     if dl.harm:
         return "b_perception_told_too_late"
     return "c_filter"
+
+
+# ------------------------------------------------------------------ phase 4: improvement on held-out seeds
+def improve_cases():
+    A = SENSOR_A
+    return {
+        "Passes safely": dict(scenario="passes"),
+        "Crossing": dict(scenario="crossing"),
+        "Runs at mower": dict(scenario="runs_at"),
+        "Dart": dict(scenario="dart"),
+        "Runs at, A misses 90%": dict(scenario="runs_at", sensor_a=A.with_(p_miss=0.9)),
+        "Runs at, A misses in streaks": dict(scenario="runs_at", sensor_a=A.with_(streak_p_enter=0.2, streak_p_exit=0.2)),
+        "Dart, 180 deg field of view": dict(scenario="dart", sensor_a=A.with_(fov_deg=180.0)),
+        "Crawls": dict(scenario="crawls"),
+    }
+
+
+def improve_jobs(n=2000):
+    """Exited-track removal (tuned on dev seeds < 1e6), evaluated on held-out
+    seeds, with the default 1.5 s blade and a hypothetical 0.5 s blade brake."""
+    jobs = []
+    for i, (case, kw) in enumerate(improve_cases().items()):
+        for tb in (0.5, 1.5):
+            for ex in (False, True):
+                cfg = cfg_for("pcbf", fp=FilterParams(t_blade_stop=tb), world=WorldParams(t_blade_stop=tb),
+                              exit_tracks=ex, **kw)
+                jobs.append(({"suite": "improve", "case": case, "value": tb, "factor": "exit_on" if ex else "exit_off",
+                              "controller": "pcbf"}, cfg, seeds(6_000_000 + i * 20_000, n)))
+    return jobs

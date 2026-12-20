@@ -1,0 +1,117 @@
+"""Baseline controllers, all behind the same gateway interface as the CBF.
+
+* NoFilter          : nominal command always passes (sensor checks off).
+* FixedStop(d)      : backup as soon as any tracked person is within d metres.
+* PlainCBF          : ordinary (non-predictive) discrete CBF on the distance
+                      h = |p_mower - p_person| - R_safe, with the same candidate
+                      set; ignores stopping distance and blade spin-down.
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from .config import FilterParams
+from .filter import BIG, Decision, MowerView, PredictiveCBF, predict_step
+
+
+class NoFilter:
+    name = "none"
+    checks_sensors = False
+
+    def __init__(self, fp: FilterParams):
+        self.fp = fp
+
+    def H_now(self, m, tracks):
+        return float("nan")
+
+    def decide(self, m: MowerView, v_nom, w_nom, tracks, zones=()):
+        return Decision(v_nom, w_nom, "NOMINAL", float("nan"), "OK", 1)
+
+
+class FixedStop:
+    checks_sensors = True
+
+    def __init__(self, fp: FilterParams, d: float):
+        self.fp = fp
+        self.d = d
+        self.name = f"fixed{d:g}"
+        self._nogo = PredictiveCBF(fp)
+
+    def H_now(self, m, tracks):
+        if not tracks:
+            return BIG
+        return min(math.hypot(t.x - m.x, t.y - m.y) for t in tracks) - self.d
+
+    def decide(self, m, v_nom, w_nom, tracks, zones=()):
+        h = self.H_now(m, tracks)
+        if h < 0:
+            return Decision(0.0, 0.0, "BACKUP", h, "STOP_NO_SAFE_OPTION", 0)
+        if zones:
+            dz = self._nogo.decide(m, v_nom, w_nom, [], zones)
+            if dz.reason == "STOP_NOGO_ZONE":
+                return Decision(0.0, 0.0, "BACKUP", h, "STOP_NOGO_ZONE", 0)
+        return Decision(v_nom, w_nom, "NOMINAL", h, "OK", 1)
+
+
+class PlainCBF(PredictiveCBF):
+    """Distance CBF: h_next >= (1-gamma) h with person moved by one tick."""
+    name = "cbf_plain"
+    checks_sensors = True
+
+    def _h(self, x, y, tracks, extra):
+        fp = self.fp
+        h = np.full(np.shape(x), BIG)
+        for t in tracks:
+            px, py = t.x, t.y
+            if t.vel_valid:
+                px, py = px + t.vx * extra, py + t.vy * extra
+            m = fp.noise_k_sigma * t.sigma if fp.use_noise_margin else 0.0
+            h = np.minimum(h, np.hypot(x - px, y - py) - fp.r_safe - m)
+        return h
+
+    def H_now(self, m, tracks):
+        return float(self._h(np.array([m.x]), np.array([m.y]), tracks, 0.0)[0])
+
+    def decide(self, m, v_nom, w_nom, tracks, zones=()):
+        fp = self.fp
+        hx = self.H_now(m, tracks)
+        V, W, cost = self.candidates(v_nom, w_nom)
+        xn, yn, thn, vn, wn = predict_step(m, V, W, fp)
+        hn = self._h(xn, yn, tracks, fp.dt)
+        ok = (hn >= (1 - fp.gamma) * hx) & (hn >= 0)
+        if zones:
+            d = PredictiveCBF.decide(self, m, v_nom, w_nom, [], zones)
+            if d.reason == "STOP_NOGO_ZONE":
+                return Decision(0.0, 0.0, "BACKUP", hx, "STOP_NOGO_ZONE", 0)
+        if not ok.any():
+            return Decision(0.0, 0.0, "BACKUP", hx, "STOP_NO_SAFE_OPTION", 0)
+        idx = np.flatnonzero(ok)
+        best = idx[np.argmin(cost[idx])]
+        act = "NOMINAL" if best == 0 else "MODIFIED"
+        return Decision(float(V[best]), float(W[best]), act, hx,
+                        "OK" if best == 0 else "MODIFIED_CLOSEST_SAFE", int(ok.sum()))
+
+
+PredictiveCBF.checks_sensors = True
+
+
+def make_controller(name: str, fp: FilterParams):
+    if name == "none":
+        return NoFilter(fp)
+    if name.startswith("fixed"):
+        return FixedStop(fp, float(name[5:]))
+    if name == "cbf_plain":
+        return PlainCBF(fp)
+    if name in ("pcbf", "pcbf2"):
+        c = PredictiveCBF(fp)
+        c.name = name
+        return c
+    if name == "pcbf_no_noise":
+        c = PredictiveCBF(fp.with_(use_noise_margin=False)); c.name = name; return c
+    if name == "pcbf_no_latency":
+        c = PredictiveCBF(fp.with_(use_latency_comp=False)); c.name = name; return c
+    if name == "pcbf_no_accel":
+        c = PredictiveCBF(fp.with_(use_accel_bound=False)); c.name = name; return c
+    raise ValueError(name)

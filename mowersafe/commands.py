@@ -137,6 +137,8 @@ class Validator:
             return Reason.NON_NUMERIC, "seq"
         if seq < 0:
             return Reason.NEGATIVE, "seq"
+        if seq > 2 ** 53:
+            return Reason.OVER_LIMIT, "seq"
         for k in ("ts", "expires"):
             r = _num(cmd, k)
             if r:

@@ -44,7 +44,7 @@ class Handoff:
         self.history.append((now, state, self.reason))
 
     def trigger_stop(self, now, reason):
-        self.nv.data = {"locked": True, "reason": reason}
+        self.nv.data.update(locked=True, reason=reason)
         if self.state in (MOWING, RELEASING):
             self.t_stop = now
             self._set(now, STOPPING, reason)
@@ -71,7 +71,7 @@ class Handoff:
         self._set(now, AWAITING, reason)
 
     def finish_release(self, now):
-        self.nv.data = {"locked": False, "reason": "RELEASED_BY_PERSON"}
+        self.nv.data.update(locked=False, reason="RELEASED_BY_PERSON")
         self.release_t0 = None
         self._set(now, MOWING, "RELEASED_BY_PERSON")
 

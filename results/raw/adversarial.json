@@ -1,0 +1,180 @@
+{
+ "pcbf": {
+  "controller": "pcbf",
+  "n_random": 600,
+  "n_seeds": 10,
+  "n_conditions_with_harm": 169,
+  "n_random_within_assumptions_with_harm": 0,
+  "n_shrunk_to_within_assumptions": 1,
+  "mildest": [
+   {
+    "score": 0,
+    "scenario": "chases",
+    "deviations": {},
+    "harm_seeds": 2,
+    "of_seeds": 10,
+    "seeds": [
+     18000002,
+     18000007
+    ],
+    "classes": {
+     "18000002": "b_perception_told_too_late",
+     "18000007": "b_perception_told_too_late"
+    }
+   },
+   {
+    "score": 0.138,
+    "scenario": "dart",
+    "deviations": {
+     "blade_stop": 1.964,
+     "first_visible": 14.926
+    },
+    "harm_seeds": 7,
+    "of_seeds": 10,
+    "seeds": [
+     18000001,
+     18000002,
+     18000003,
+     18000006,
+     18000007,
+     18000008,
+     18000009
+    ]
+   },
+   {
+    "score": 0.164,
+    "scenario": "falls",
+    "deviations": {
+     "blade_stop": 2.075
+    },
+    "harm_seeds": 1,
+    "of_seeds": 10,
+    "seeds": [
+     18000000
+    ]
+   },
+   {
+    "score": 0.214,
+    "scenario": "dart",
+    "deviations": {
+     "blade_stop": 2.249
+    },
+    "harm_seeds": 2,
+    "of_seeds": 10,
+    "seeds": [
+     18000000,
+     18000009
+    ]
+   }
+  ]
+ },
+ "pcbf2": {
+  "controller": "pcbf2",
+  "n_random": 600,
+  "n_seeds": 10,
+  "n_conditions_with_harm": 157,
+  "n_random_within_assumptions_with_harm": 0,
+  "n_shrunk_to_within_assumptions": 1,
+  "mildest": [
+   {
+    "score": 0,
+    "scenario": "chases",
+    "deviations": {},
+    "harm_seeds": 1,
+    "of_seeds": 10,
+    "seeds": [
+     18000007
+    ],
+    "classes": {
+     "18000007": "b_perception_told_too_late"
+    }
+   },
+   {
+    "score": 0.138,
+    "scenario": "dart",
+    "deviations": {
+     "blade_stop": 1.964,
+     "first_visible": 14.926
+    },
+    "harm_seeds": 7,
+    "of_seeds": 10,
+    "seeds": [
+     18000001,
+     18000002,
+     18000003,
+     18000006,
+     18000007,
+     18000008,
+     18000009
+    ]
+   },
+   {
+    "score": 0.164,
+    "scenario": "falls",
+    "deviations": {
+     "blade_stop": 2.075
+    },
+    "harm_seeds": 1,
+    "of_seeds": 10,
+    "seeds": [
+     18000000
+    ]
+   },
+   {
+    "score": 0.214,
+    "scenario": "dart",
+    "deviations": {
+     "blade_stop": 2.249
+    },
+    "harm_seeds": 2,
+    "of_seeds": 10,
+    "seeds": [
+     18000000,
+     18000009
+    ]
+   }
+  ]
+ },
+ "within_assumptions": {
+  "controller": "pcbf",
+  "n": 3000,
+  "harms": [
+   [
+    "chases",
+    {
+     "child_speed": 3.3714235711664764,
+     "child_accel": 2.4756705948390865
+    },
+    18500663
+   ],
+   [
+    "chases",
+    {
+     "child_speed": 3.875431573961933,
+     "child_accel": 2.122911999344101
+    },
+    18500879
+   ]
+  ],
+  "classes": [
+   {
+    "scenario": "chases",
+    "dev": {
+     "child_speed": 3.3714235711664764,
+     "child_accel": 2.4756705948390865
+    },
+    "seed": 18500663,
+    "class": "b_perception_told_too_late"
+   },
+   {
+    "scenario": "chases",
+    "dev": {
+     "child_speed": 3.875431573961933,
+     "child_accel": 2.122911999344101
+    },
+    "seed": 18500879,
+    "class": "b_perception_told_too_late"
+   }
+  ]
+ }
+}

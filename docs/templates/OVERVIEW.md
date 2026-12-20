@@ -18,12 +18,13 @@
 |---|---|
 | No filter | {{ R("main","runs_at|none") }} |
 | Fixed stop at 5 m | {{ R("main","runs_at|fixed5") }} |
+| Fixed stop at 8 m | {{ R("main","runs_at|fixed8") }} |
 | Ordinary (non-predictive) CBF | {{ R("main","runs_at|cbf_plain") }} |
 | **Predictive CBF** | **{{ R("main","runs_at|pcbf") }}** |
 
 * **Sudden dart:** predictive CBF harm {{ R("main","dart|pcbf") }}.
-* **When conditions move away from the defaults,** a fixed stop distance breaks first. With a child at 4.5 m/s, the 8 m stop gives {{ P("ofat","child_speed|4.5|fixed8") }} harm against {{ P("ofat","child_speed|4.5|pcbf") }} for the predictive CBF.
-* **Gateway attacks:** 20,000 malformed or forged commands caused no movement or blade start.
+* **A well-chosen fixed stop does almost as well at the defaults** (8 m above). **When conditions move away from the defaults,** a fixed stop distance breaks first. With a child at 4.5 m/s, the 8 m stop gives {{ P("ofat","child_speed|4.5|fixed8") }} harm against {{ P("ofat","child_speed|4.5|pcbf") }} for the predictive CBF.
+* **Gateway attacks:** {{ TESTS("fuzz_commands") }} malformed or forged commands in the tests; {{ TESTS("fuzz_accepted") }} were accepted, and none started movement or the blade.
 
 **What it does not solve (reported, not hidden).**
 
@@ -31,4 +32,4 @@
 * **Sensor stuck but reporting healthy:** {{ R("day4","Child never detected, sensor reports healthy|pcbf","hit") }} harm with one sensor, {{ R("day4","Child never detected, sensor reports healthy|pcbf2","hit") }} with a second, different sensor.
 * **Child passing 2.5-8 m away:** the mower stops unnecessarily {{ P("main","passes|pcbf","unneeded") }} of the time.
 
-**The biggest lever is hardware: a faster blade brake.**
+**The biggest levers are physical.** Blade stop time dominates harm: at 2 s instead of the assumed 1.5 s, predictive-CBF harm is {{ P("ofat","blade_stop_s|2.0|pcbf") }}; at 3 s, {{ P("ofat","blade_stop_s|3.0|pcbf") }}. Unneeded stops need both a faster blade brake and better handling of children who leave sensor range: together they cut stops for a passing child from {{ P("improve","Passes safely|0.5|exit_off","stopped") }} to {{ P("improve","Passes safely|0.5|exit_on","stopped") }} in simulation.

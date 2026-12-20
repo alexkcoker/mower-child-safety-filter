@@ -1,0 +1,25 @@
+{
+ "quick": false,
+ "n": {
+  "main": 5000,
+  "rng": 1000,
+  "day4": 5000,
+  "s2": 5000,
+  "ofat": 500,
+  "comb": 10000,
+  "adv": 600,
+  "within": 3000
+ },
+ "started": "2026-12-20 01:03:13",
+ "main_seconds": 301.6,
+ "range_seconds": 17.2,
+ "day4_seconds": 292.8,
+ "sensor2_seconds": 252.7,
+ "ofat_seconds": 750.1,
+ "combined_seconds": 166.6,
+ "adversarial_seconds": 44.1,
+ "finished": "2026-12-20 01:03:17",
+ "improve_seconds": 129.2,
+ "classify_seconds": 232.0,
+ "investigate_seconds": 3.1
+}

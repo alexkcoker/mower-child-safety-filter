@@ -274,8 +274,8 @@ def main():
         n_h = sum(ca.values())
         hold(9, card(["Results (simulation, n = %d per scenario)" % n,
                       "Child runs at mower, harm:",
-                      "no filter %s" % p("runs_at|none"),
-                      "fixed 5 m stop %s;  predictive CBF %s" % (p("runs_at|fixed5"), p("runs_at|pcbf")),
+                      "no filter %s;  fixed 5 m stop %s" % (p("runs_at|none"), p("runs_at|fixed5")),
+                      "fixed 8 m stop %s;  predictive CBF %s" % (p("runs_at|fixed8"), p("runs_at|pcbf")),
                       "Child appears 3-6 m away, harm with predictive CBF: %s" % p("appears|pcbf"),
                       "(%d of %d harms: physically unavoidable even with an instant stop)" % (ca.get("a_unavoidable", 0), n_h),
                       "Child passes safely, unneeded stops with predictive CBF: %s" % p("passes|pcbf", "unneeded")],

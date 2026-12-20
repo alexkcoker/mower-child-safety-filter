@@ -31,19 +31,20 @@ python3 scripts/build_docs.py     # -> README.md and submission/*.md, filled fro
 python3 scripts/make_demo.py      # -> submission/demo/demo.mp4
 ```
 
-Measured runtimes of the last full run (`results/run_meta.json`, 15 worker processes):
+Measured runtimes of the last full run (`results/run_meta.json`; one worker process per CPU core, minus one):
 
 | Suite | Trials | Seconds |
 |---|---|---|
-| Main scenarios (4 scenarios × 10 controllers × 5,000) | 200,000 | {{ META("main_seconds") }} |
-| Sensor range | 18,000 | {{ META("range_seconds") }} |
-| Gateway cases | 135,000 | {{ META("day4_seconds") }} |
-| Second sensor | 170,000 | {{ META("sensor2_seconds") }} |
-| One factor at a time | ~{{ (len(S["ofat"]) * 500) // 1000 }},000 | {{ META("ofat_seconds") }} |
-| Randomized combined (10,000 × 10 controllers) | 100,000 | {{ META("combined_seconds") }} |
-| Adversarial search | ~20,000 | {{ META("adversarial_seconds") }} |
+| Main scenarios | {{ f"{S['trials']['main']:,}" }} | {{ META("main_seconds") }} |
+| Sensor range | {{ f"{S['trials']['range']:,}" }} | {{ META("range_seconds") }} |
+| Gateway cases | {{ f"{S['trials']['day4']:,}" }} | {{ META("day4_seconds") }} |
+| Second sensor | {{ f"{S['trials']['sensor2']:,}" }} | {{ META("sensor2_seconds") }} |
+| One factor at a time | {{ f"{S['trials']['ofat']:,}" }} | {{ META("ofat_seconds") }} |
+| Randomized combined | {{ f"{S['trials']['combined']:,}" }} | {{ META("combined_seconds") }} |
+| Adversarial search | see `results/raw/adversarial.json` | {{ META("adversarial_seconds") }} |
+| Phase 4 exit-rule suite | {{ f"{S['trials']['improve']:,}" }} | {{ META("improve_seconds") }} |
 
-Classification re-runs of harm trials are included in these times. The demo takes about 2 minutes.
+Failure classification and the class (c) investigation are timed separately (`classify_seconds`, `investigate_seconds`: {{ META("classify_seconds") }} s and {{ META("investigate_seconds") }} s). The demo takes about 2 minutes.
 
 ## Determinism
 

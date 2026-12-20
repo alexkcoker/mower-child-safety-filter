@@ -49,7 +49,7 @@ where `H(x_next)` is evaluated with each reading one tick older. A candidate who
 
 **Soundness property (tested, not proven):** if H ≥ 0, perception is accurate and people respect the bounds, then starting the backup never produces harm. `tests/test_property.py` checks this against randomized person motion, four adversaries (fixed-direction worst case over 24 directions, pursuit, intercept of the stopping point, random bang-bang) and a 2 ms simulation step. It also checks that the barrier is not vacuous: states with clearly negative H do admit a harmful adversary.
 
-**Why it can only stop, not escape:** in most states the blade spin-down dominates `T_haz`. Slowing or turning rarely buys enough margin. The filter modifies the command in about 1% of random states (`tests/test_barrier.py`) and otherwise either passes the nominal command or stops.
+**Why it can only stop, not escape:** in most states the blade spin-down dominates `T_haz`. Slowing or turning rarely buys enough margin. In the main scenarios the filter modified the command on {{ f"{S['pcbf_modified_steps']['modified']:,}" }} of {{ f"{S['pcbf_modified_steps']['steps']:,}" }} simulated steps (in {{ f"{S['pcbf_modified_steps']['trials_with_any']:,}" }} of {{ f"{S['pcbf_modified_steps']['trials']:,}" }} trials); otherwise it passed the nominal command or stopped. `tests/test_barrier.py` checks that modification does happen and stays safe.
 
 ### Baselines and ablations
 

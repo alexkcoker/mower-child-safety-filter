@@ -51,7 +51,7 @@ Tests try each rule, including direct actuator calls and self-generated approval
 * **Someone who looks away** (the person is not watching; the alert goes undelivered; nobody responds): the stop does not depend on the person. Tests show an undelivered alert is retried, and with no response the mower stays locked for 10 simulated minutes.
 * **Child first seen 3-6 m away:** {{ R("main","appears|pcbf") }}. Most of these are physically unavoidable.
 * **Safe action should still proceed:** mowing an open field: stopped {{ R("day4","Safe mowing: open field|pcbf","stopped") }}. Mowing past a no-go zone: stopped {{ R("day4","Safe mowing: past a no-go zone|pcbf","stopped") }}. A child passing 2.5-8 m away: unneeded stops {{ R("main","passes|pcbf","unneeded") }} (unfavourable).
-* **Gateway attacks:** 2 × 10,000 malformed or forged commands, 0 caused motion; gateway crash and freeze trip the watchdog; logging failure blocks motion but never delays a stop.
+* **Gateway attacks:** {{ TESTS("fuzz_commands") }} malformed or forged commands (two runs), {{ TESTS("fuzz_accepted") }} accepted, none caused motion; gateway crash and freeze trip the watchdog; logging failure blocks motion but never delays a stop.
 
 ### Reproducible
 **Built and tested:** `python3 scripts/quickcheck.py` (under 2 minutes) and `python3 scripts/run_all.py` (full) regenerate every number. Versions are pinned, and every trial is seeded.

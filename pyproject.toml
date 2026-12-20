@@ -13,3 +13,4 @@ include = ["mowersafe*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+junit_family = "xunit1"

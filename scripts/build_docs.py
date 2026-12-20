@@ -24,6 +24,8 @@ def main():
 
     def get(section, key, metric=None):
         e = S[section][key]
+        if metric and metric not in e and "n" in e:
+            return e            # sections that store a single rate per key
         return e[metric] if metric else e
 
     def R(section, key, metric="harm", d=1):
@@ -63,11 +65,40 @@ def main():
         import xml.etree.ElementTree as ET
         root = ET.parse(os.path.join(D, "pytest.xml")).getroot()
         ts = root if root.tag == "testsuite" else root.find("testsuite")
+        if k in ("fuzz_commands", "fuzz_accepted"):
+            # summed over the fuzz tests that passed (properties recorded by the tests)
+            tot = 0
+            for tc in ts.iter("testcase"):
+                if tc.find("failure") is not None or tc.find("error") is not None:
+                    continue
+                for pr in tc.iter("property"):
+                    if pr.get("name") == k:
+                        tot += int(pr.get("value"))
+            return f"{tot:,}"
         if k == "passed":
             return str(int(ts.get("tests")) - int(ts.get("failures")) - int(ts.get("errors")) - int(ts.get("skipped")))
         return str(ts.get(k))
 
-    ns = dict(TESTS=TESTS, R=R, P=P, UB=UB, N=N, K=K, C=C, CT=CT, F=F, TABLE=TABLE, META=META, S=S)
+    def PERSIST():
+        ci = S.get("c_investigation", {})
+        rows = ci.get("persist_cases", [])
+        if not rows:
+            return "None remain."
+        names = {"a_unavoidable": "(a) unavoidable", "b_perception_never_told": "(b) never told",
+                 "b_perception_told_too_late": "(b) told too late", "c_filter": "(c) filter error",
+                 "no_harm": "no harm on re-run"}
+        cls = ", ".join(f"{v} {names.get(k, k)}" for k, v in sorted(ci["persist_classes"].items()))
+        out = [f"Classified again with the assumptions restored, they are: {cls}."]
+        still = ci.get("persist_still_c", [])
+        if still:
+            out += ["", "The ones that remain filter errors inside every listed assumption are open issues:", ""]
+            for r in still:
+                out.append(f"  * {r['controller']}, combined trial {r['idx']} (seed {r['seed']}), {r['scenario']}")
+        else:
+            out.append(" None of them is a filter error inside the filter's assumptions.")
+        return "\n".join(out)
+
+    ns = dict(PERSIST=PERSIST, TESTS=TESTS, R=R, P=P, UB=UB, N=N, K=K, C=C, CT=CT, F=F, TABLE=TABLE, META=META, S=S)
     tdir = os.path.join(ROOT, "docs", "templates")
     for fn in sorted(os.listdir(tdir)):
         if not fn.endswith(".md"):
@@ -75,7 +106,10 @@ def main():
         src = open(os.path.join(tdir, fn)).read()
 
         def sub(m):
-            return str(eval(m.group(1), {"__builtins__": {}}, ns))
+            try:
+                return str(eval(m.group(1), {"__builtins__": {"len": len, "round": round, "sum": sum, "max": max, "min": min}}, ns))
+            except Exception as e:
+                raise SystemExit(f"{fn}: cannot fill {{{{{m.group(1).strip()}}}}}: {e!r}")
         out = re.sub(r"\{\{(.+?)\}\}", sub, src, flags=re.S)
         dest = os.path.join(ROOT, "README.md") if fn == "README.md" else (
             os.path.join(ROOT, "submission", "demo", "VOICEOVER.md") if fn == "VOICEOVER.md" else

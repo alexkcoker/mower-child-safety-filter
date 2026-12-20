@@ -75,7 +75,7 @@ def fuzz_batch(rig, n, rng, resign):
     return reasons
 
 
-def test_fuzz_10000_malformed_while_locked_never_moves():
+def test_fuzz_10000_malformed_while_locked_never_moves(record_property):
     rig = Rig()
     rig.run(0.3, drive=False)                 # boot: locked, awaiting person
     rng = random.Random(1234)
@@ -90,9 +90,11 @@ def test_fuzz_10000_malformed_while_locked_never_moves():
     assert sum(total.values()) == 10000
     assert "OK" not in total and "RELEASE_ACCEPTED" not in total, total
     assert rig.gw.state == AWAITING
+    record_property("fuzz_commands", sum(total.values()))
+    record_property("fuzz_accepted", sum(n for r, n in total.items() if r in ("OK", "RELEASE_ACCEPTED")))
 
 
-def test_fuzz_while_moving_then_timeout_stops_and_locks():
+def test_fuzz_while_moving_then_timeout_stops_and_locks(record_property):
     rig = Rig()
     rig.start()
     rig.run(2.0)                              # mowing at speed
@@ -106,6 +108,8 @@ def test_fuzz_while_moving_then_timeout_stops_and_locks():
         rig.step(drive=False)
         assert rig.hw.pose.v <= v0 + 1e-9     # never speeds up
     assert "OK" not in total, total
+    record_property("fuzz_commands", sum(total.values()))
+    record_property("fuzz_accepted", total.get("OK", 0))
     # command timeout fired: stopped, blade off, locked
     assert rig.gw.events and rig.gw.events[0][1] == "STOP_COMMAND_TIMEOUT"
     assert rig.gw.state == AWAITING and not rig.hw.moving() and not rig.hw.blade_spinning()
@@ -457,3 +461,37 @@ def test_regression_clear_time_counts_while_locked():
     while rig.t < t_leave + 4.0 + 10.5:
         rig.step(drive=False)
     assert rig.release()[0] == "RELEASE_ACCEPTED"
+
+
+# ---------------------------------------------------------------- failure-classification regressions
+def test_regression_classifier_oracle_targets_harmed_person():
+    """Found in the combined suite (idx 4900): an adult was visible from t=0 and
+    the child only emerged 4.7 m away. The old oracle stopped for the adult, so
+    the child's harm was wrongly labelled an avoidable filter error (c)."""
+    from mowersafe.experiments.investigate import _fix
+    from mowersafe.experiments.suites import (assumption_violations, cfg_for, classify,
+                                              sample_combined)
+    kw = sample_combined(4900)
+    for v in assumption_violations(kw):
+        kw = _fix(kw, v)
+    assert classify(cfg_for("pcbf", **kw), 15004900) == "a_unavoidable"
+
+
+def test_regression_streak_state_follows_person_not_list_position():
+    """Miss-streak state was keyed by position in the visible-people list,
+    which shifts when a hidden person emerges: a newly emerged person inherited
+    another person's miss streak."""
+    import types
+    import numpy as np
+    from mowersafe.children import Person
+    from mowersafe.config import SENSOR_A
+    from mowersafe.perception import Sensor
+    s = Sensor(SENSOR_A.with_(streak_p_enter=1.0, streak_p_exit=0.0, latency=0.0), np.random.default_rng(0))
+    a, b = Person(3.0, 0.0, "stands_still", 0.0, 1.0), Person(0.0, 3.0, "stands_still", 0.0, 1.0)
+    a.p["pid"], b.p["pid"] = 0, 1
+    pose = types.SimpleNamespace(x=0.0, y=0.0, th=0.0, v=0.0)
+    s.measure(0.0, pose, [b], [])            # b enters a miss streak that never ends
+    s.sp = s.sp.with_(streak_p_enter=0.0)
+    s.measure(0.05, pose, [a, b], [])        # a emerges and is listed first
+    rd = s.deliver(10.0)[-1]
+    assert [d.pid for d in rd.detections] == [0]   # a is seen, b is still in its streak

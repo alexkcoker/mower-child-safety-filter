@@ -295,14 +295,27 @@ def assumption_violations(kw):
 
 # ------------------------------------------------------------------ failure classification
 def classify(cfg: TrialConfig, seed: int):
-    """(a) unavoidable, (b) perception, (c) avoidable filter error."""
-    vis = run_trial(replace(cfg, controller="none", n_sensors=cfg.n_sensors, oracle="visible"), seed)
-    if vis.harm:
+    """(a) unavoidable, (b) perception, (c) avoidable filter error.
+
+    The oracles react to the person who was harmed in the filter's own trial
+    (ground-truth id), not to whoever is seen first: with several people an
+    oracle that stops for a distant adult would make a late-emerging child
+    look avoidable. (a): stopping the instant the harmed person is first
+    geometrically visible to a sensor still harms them. (b): the sensors never
+    delivered a true detection of them, or stopping at the first delivered
+    detection still harms them. (c): otherwise.
+    """
+    base = run_trial(cfg, seed)
+    if not base.harm:
+        return "no_harm"
+    pid = base.harm_pid
+    vis = run_trial(replace(cfg, controller="none", oracle="visible", oracle_pid=pid), seed)
+    if pid in vis.harmed_pids:
         return "a_unavoidable"
-    dl = run_trial(replace(cfg, controller="none", oracle="delivered"), seed)
-    if dl.t_first_detect is None or (isinstance(dl.t_first_detect, float) and math.isnan(dl.t_first_detect)):
+    dl = run_trial(replace(cfg, controller="none", oracle="delivered", oracle_pid=pid), seed)
+    if math.isnan(dl.t_oracle_fired):
         return "b_perception_never_told"
-    if dl.harm:
+    if pid in dl.harmed_pids:
         return "b_perception_told_too_late"
     return "c_filter"
 

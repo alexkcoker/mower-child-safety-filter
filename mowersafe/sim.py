@@ -62,6 +62,7 @@ class TrialConfig:
     dropout_both: bool = False            # dropout hits every sensor (common cause)
     exit_tracks: bool = False             # drop tracks that leave the footprint (tested, rejected: see RESULTS)
     oracle: str = "none"                  # none | visible | delivered (failure analysis)
+    oracle_pid: int = -1                  # person the oracle reacts to (-1 = anyone)
     record: bool = False
     early_stop: bool = True
 
@@ -262,6 +263,9 @@ class TrialResult:
     max_child_speed: float = 0.0
     alerts: int = 0
     steps: int = 0
+    harm_pid: int = -1                      # ground-truth id of the first person harmed
+    t_oracle_fired: float = float("nan")
+    harmed_pids: list = field(default_factory=list)
 
 
 def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=None):
@@ -306,6 +310,8 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
     gt = GroundTruthLog(FileSink(gt_path)) if gt_path else None
     planner = Planner(planner_src, wp.v_nominal)
     people = build_people(cfg, r_world, wp.v_nominal)
+    for j, pr in enumerate(people):
+        pr.p["pid"] = j
     occluders = build_occluders(cfg, r_world, people)
     dt = wp.dt
     n_steps = int(round(wp.episode_s / dt))
@@ -333,6 +339,8 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
     crashed = False
     oracle_fired = False
     first_vis = None
+    oracle_vis = None                 # first time the oracle's target was visible
+    oracle_det = None                 # first delivered true detection of the target
     t = 0.0
     for k in range(n_steps):
         t = k * dt
@@ -345,10 +353,14 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
         visible_people = [pr for pr in people if pr.p.get("emerge") is None or pr.p.get("emerged")]
         # sensors (truth side)
         any_vis = False
+        tgt = [pr for pr in visible_people if cfg.oracle_pid < 0 or pr.p["pid"] == cfg.oracle_pid]
         for s in sensors:
             if first_vis is None:
                 if any(s.visible(pose, pr, people, occluders) for pr in visible_people):
                     any_vis = True
+            if cfg.oracle != "none" and oracle_vis is None:
+                if any(s.visible(pose, pr, people, occluders) for pr in tgt):
+                    oracle_vis = t
             s.measure(t, pose, visible_people, occluders)
         if any_vis and first_vis is None:
             first_vis = t
@@ -359,14 +371,18 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
             rd = s.deliver(t)
             if math.isnan(res.t_first_detect) and any(not d.false for r in rd for d in r.detections):
                 res.t_first_detect = t
+            if oracle_det is None and any(not d.false and (cfg.oracle_pid < 0 or d.pid == cfg.oracle_pid)
+                                          for r in rd for d in r.detections):
+                oracle_det = t
             if not crashed:
                 gw.on_readings(rd, t)
         # oracle stops for failure classification (truth-driven, analysis only)
         if cfg.oracle != "none" and not oracle_fired:
-            trig = (cfg.oracle == "visible" and first_vis is not None) or \
-                   (cfg.oracle == "delivered" and not math.isnan(res.t_first_detect))
+            trig = (cfg.oracle == "visible" and oracle_vis is not None) or \
+                   (cfg.oracle == "delivered" and oracle_det is not None)
             if trig:
                 oracle_fired = True
+                res.t_oracle_fired = t
                 gw.submit({"type": "stop"}, t)
         if not crashed and not frozen:
             if gw.state == MOWING:
@@ -400,8 +416,12 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
                 if edge < res.min_dist_hazard:
                     res.min_dist_hazard = edge
                     res.t_closest = t + dt
-                if edge < wp.harm_clearance and not res.harm:
-                    res.harm, res.t_harm, res.harm_kind = True, t + dt, pr.kind
+                if edge < wp.harm_clearance:
+                    if not res.harm:
+                        res.harm, res.t_harm, res.harm_kind = True, t + dt, pr.kind
+                        res.harm_pid = pr.p["pid"]
+                    if pr.p["pid"] not in res.harmed_pids:
+                        res.harmed_pids.append(pr.p["pid"])
         for (zx, zy, zr) in true_zones:
             if math.hypot(p1.x - zx, p1.y - zy) < zr + wp.mower_radius - 1e-6:
                 res.nogo_violation = True

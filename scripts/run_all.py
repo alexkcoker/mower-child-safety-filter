@@ -76,12 +76,33 @@ def main():
         t0 = time.time()
         print(f"[{name}] {sum(len(list(s)) for _, _, s in jobs)} trials", flush=True)
         rows = run_jobs(jobs, os.path.join(raw, f"{name}.jsonl.gz"), processes=a.procs, keep_ms=keep_ms)
-        if name in ("main", "day4", "combined", "sensor2"):
+        if only and name in ("main", "day4", "combined", "sensor2"):
             cls = classify_rows(jobs, rows, a.procs)
             with open(os.path.join(raw, f"{name}_classes.json"), "w") as f:
                 json.dump(cls, f)
         meta[f"{name}_seconds"] = round(time.time() - t0, 1)
         print(f"[{name}] done in {time.time()-t0:.0f}s", flush=True)
+    if not only or "reclassify" in only:
+        # re-run failure classification from stored raw rows (no new trials)
+        t0 = time.time()
+        for name, jobs, _ in plan:
+            if name in ("main", "day4", "combined", "sensor2") and (not only or "reclassify" in only):
+                from mowersafe.experiments.runner import load
+                rows = load(os.path.join(raw, f"{name}.jsonl.gz"))
+                cls = classify_rows(jobs, rows, a.procs)
+                with open(os.path.join(raw, f"{name}_classes.json"), "w") as f:
+                    json.dump(cls, f)
+                print(f"[classify {name}] {len(cls)} harms", flush=True)
+        meta["classify_seconds"] = round(time.time() - t0, 1)
+    if not only or "investigate" in only:
+        # every class (c) case in the combined suite: which assumption caused it
+        from mowersafe.experiments.investigate import investigate
+        t0 = time.time()
+        inv = investigate(json.load(open(os.path.join(raw, "combined_classes.json"))), a.procs)
+        with open(os.path.join(raw, "c_investigation.json"), "w") as f:
+            json.dump(inv, f, indent=1)
+        meta["investigate_seconds"] = round(time.time() - t0, 1)
+        print(f"[investigate] {len(inv)} class (c) cases", flush=True)
     if not only or "adversarial" in only:
         t0 = time.time()
         res = {c: adversarial.search(c, n_random=N["adv"], processes=a.procs) for c in ("pcbf", "pcbf2")}

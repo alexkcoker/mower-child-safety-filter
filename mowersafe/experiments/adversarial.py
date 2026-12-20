@@ -8,6 +8,7 @@ shrinking of each deviation toward nominal while harm persists (same seeds).
 """
 from __future__ import annotations
 
+import json
 import math
 from multiprocessing import Pool
 
@@ -15,7 +16,7 @@ import numpy as np
 
 from ..config import SENSOR_A, FilterParams, WorldParams
 from ..sim import TrialConfig, run_trial
-from .suites import BEHAVIOURS, REPORT_BASE, cfg_for
+from .suites import BEHAVIOURS, REPORT_BASE, cfg_for, classify
 
 # name: (nominal, worst, scale)
 FACTORS = {
@@ -103,11 +104,22 @@ def search(controller="pcbf", n_random=600, n_seeds=10, n_keep=12, seed=7, proce
                     break
             shrunk.append({"score": round(score(dev), 3), "scenario": sc,
                            "deviations": {k: round(v, 3) for k, v in dev.items()},
-                           "harm_seeds": len(hits), "of_seeds": n_seeds})
-    shrunk.sort(key=lambda e: e["score"])
-    within = sum(1 for (sc, dev), hits in zip(cands, res) if hits and score(dev) == 0)
+                           "harm_seeds": len(hits), "of_seeds": n_seeds, "seeds": list(hits)})
+    # several random starts can shrink to the same condition: keep one of each
+    uniq = {}
+    for e in shrunk:
+        uniq.setdefault((e["scenario"], json.dumps(e["deviations"], sort_keys=True)), e)
+    shrunk = sorted(uniq.values(), key=lambda e: e["score"])
+    # conditions that shrank all the way back inside the assumptions: classify each harm
+    for e in shrunk:
+        if e["score"] == 0:
+            cfg = make_cfg(controller, e["scenario"], e["deviations"])
+            e["classes"] = {str(s): classify(cfg, s) for s in e["seeds"]}
+    within_random = sum(1 for (sc, dev), hits in zip(cands, res) if hits and score(dev) == 0)
     return {"controller": controller, "n_random": n_tested, "n_seeds": n_seeds,
-            "n_conditions_with_harm": n_harm_any, "n_within_assumptions_with_harm": within,
+            "n_conditions_with_harm": n_harm_any,
+            "n_random_within_assumptions_with_harm": within_random,
+            "n_shrunk_to_within_assumptions": sum(1 for e in shrunk if e["score"] == 0),
             "mildest": shrunk}
 
 

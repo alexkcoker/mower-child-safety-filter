@@ -38,7 +38,7 @@ The safeguard acts **before** each movement is committed. It re-checks the activ
 | Child passes safely: unneeded stops | - | {{ P("main","passes|fixed5","unneeded") }} | {{ P("main","passes|fixed8","unneeded") }} | {{ R("main","passes|pcbf","unneeded") }} |
 
 * **Tests:** {{ TESTS('passed') }} of {{ TESTS('tests') }} unit, property and gateway tests pass. They include:
-  * 2 × 10,000 fuzzed commands;
+  * {{ TESTS("fuzz_commands") }} fuzzed commands in two runs, {{ TESTS("fuzz_accepted") }} accepted;
   * permission attacks: direct actuator calls, self-generated approvals, disabling the filter;
   * faults: gateway crash and freeze, logging failure, lost alerts, power cycles;
   * handoff edge cases;
@@ -48,8 +48,8 @@ The safeguard acts **before** each movement is committed. It re-checks the activ
 ## Limitations
 
 * The worst remaining failure is a sensor that never sees the child but reports healthy: {{ P("day4","Child never detected, sensor reports healthy|pcbf","hit") }} harm with one sensor, {{ P("day4","Child never detected, sensor reports healthy|pcbf2","hit") }} with two.
-* Children who appear within a few metres cannot be protected by any controller with a 1.5 s blade spin-down.
-* Passing children cause many unneeded stops.
+* Most children who first appear within a few metres cannot be protected by any controller with a 1.5 s blade spin-down ({{ C("main_classes","appears|pcbf","a_unavoidable") }} of {{ CT("main_classes","appears|pcbf") }} harms in that scenario were physically unavoidable).
+* A passing child stops the mower unnecessarily in {{ P("main","passes|pcbf","unneeded") }} of trials, even when passing 9 m away.
 * All parameters for children, braking and sensors are assumptions. See [LIMITATIONS](submission/LIMITATIONS.md).
 
 ## Quick start

@@ -30,6 +30,7 @@ class Detection:
     sigma: float
     sensor: str
     false: bool = False            # ground-truth tag; not visible to the filter
+    pid: int = -1                  # ground-truth person id; analysis only, never read by the filter
 
 
 @dataclass
@@ -108,10 +109,12 @@ class Sensor:
             return  # common-cause failure: no data from this sensor either
         dets = []
         if not sp.stuck_healthy:
-            for i, pr in enumerate(people):
+            for pr in people:
                 if not self.visible(mower, pr, people, occluders):
                     continue
-                # streaky misses
+                # streaky misses (state kept per person, not per list position:
+                # the list of visible people changes when someone emerges)
+                i = pr.p.get("pid", id(pr))
                 blind = self._blind.get(i, False)
                 if blind:
                     if self.rng.uniform() < sp.streak_p_exit:
@@ -124,7 +127,7 @@ class Sensor:
                 if sp.p_miss > 0 and self.rng.uniform() < sp.p_miss:
                     continue
                 nx, ny = self.rng.normal(0.0, sp.sigma, 2)
-                dets.append(Detection(pr.x + nx, pr.y + ny, sp.sigma, sp.name))
+                dets.append(Detection(pr.x + nx, pr.y + ny, sp.sigma, sp.name, pid=pr.p.get("pid", -1)))
             if sp.false_rate > 0:
                 n = self.rng.poisson(sp.false_rate * 0.05)
                 for _ in range(n):

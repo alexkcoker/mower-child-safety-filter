@@ -50,6 +50,7 @@ class TrialConfig:
     child_accel: float = 3.0              # true accel cap (m/s^2)
     start_dist: tuple | None = None       # override initial distance range (m)
     emerge_dist: tuple | None = None      # child hidden until within this distance (m)
+    pass_offset: tuple = (2.5, 8.0)       # lateral offset of a passing child (m)
     hidden: str = "none"                  # none | bush | corner | grass | adult
     n_people: int = 1                     # 0, 1, 2, 5
     noise_mult: float = 1.0
@@ -57,6 +58,8 @@ class TrialConfig:
     common_cause_s: float = 1.5
     nogo: str = "none"                    # none | known | mismapped | unmapped | past
     nogo_error: float = 0.0               # map error (m) when mismapped
+    dropout: tuple | None = None          # (t_lo, t_hi, duration): random dropout window
+    dropout_both: bool = False            # dropout hits every sensor (common cause)
     oracle: str = "none"                  # none | visible | delivered (failure analysis)
     record: bool = False
     early_stop: bool = True
@@ -99,7 +102,7 @@ def build_people(cfg: TrialConfig, rng, v_nom):
     elif sc == "passes":
         # runs parallel or anti-parallel to the mowing lane, offset laterally
         side = 1 if rng.uniform() < 0.5 else -1
-        off = float(rng.uniform(2.5, 5.0)) * side
+        off = float(rng.uniform(*cfg.pass_offset)) * side
         direction = 1 if rng.uniform() < 0.5 else -1
         x0 = -direction * float(rng.uniform(8.0, 14.0)) + (v_nom * 10 if direction < 0 else 0)
         pr = Person(x0, off, "passes", vs(), acc, t_start=float(rng.uniform(0, 2)))
@@ -259,15 +262,21 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
     ss = np.random.SeedSequence(seed)
     r_world, r_a, r_b, r_hw, r_fault = (np.random.default_rng(s) for s in ss.spawn(5))
     wp = cfg.world
-    hw = SimMowerHardware(wp, r_hw, 0.0, 0.0, 0.0)
+    hw = SimMowerHardware(wp, r_hw, 0.0, 0.0, 0.0, mu=wp.mu)
     gw_cap, relay_cap = hw.issue_capabilities()
     console = HumanConsole()
     auth = Authorizer(console.verifier())
     planner_src = auth.register("planner")
     sa = cfg.sensor_a.with_(sigma=cfg.sensor_a.sigma * cfg.noise_mult)
+    if cfg.dropout is not None:
+        lo, hi, dur = cfg.dropout
+        sa = sa.with_(dropout_at=float(r_fault.uniform(lo, hi)), dropout_s=dur)
     sensors = [Sensor(sa, r_a)]
     if cfg.n_sensors >= 2:
-        sensors.append(Sensor(cfg.sensor_b.with_(sigma=cfg.sensor_b.sigma * cfg.noise_mult), r_b))
+        sb = cfg.sensor_b.with_(sigma=cfg.sensor_b.sigma * cfg.noise_mult)
+        if cfg.dropout is not None and cfg.dropout_both:
+            sb = sb.with_(dropout_at=sa.dropout_at, dropout_s=sa.dropout_s)
+        sensors.append(Sensor(sb, r_b))
     if cfg.common_cause > 0 and r_fault.uniform() < cfg.common_cause:
         t0 = float(r_fault.uniform(0.0, wp.episode_s * 0.6))
         for s in sensors:
@@ -290,7 +299,6 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
     planner = Planner(planner_src, wp.v_nominal)
     people = build_people(cfg, r_world, wp.v_nominal)
     occluders = build_occluders(cfg, r_world, people)
-    res = TrialResult(seed, cfg.scenario, cfg.controller)
     dt = wp.dt
     n_steps = int(round(wp.episode_s / dt))
 
@@ -300,9 +308,12 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
         gw.on_readings(s.deliver(0.0), 0.0)
     tok = console.press("release", 0.0)
     start = planner_src.make("release", 0.0, human_token=tok)
-    gw.start_session(start, 0.0)
+    r_start = gw.start_session(start, 0.0)
+    res = TrialResult(seed, cfg.scenario, cfg.controller)
     if gw.state != MOWING:
-        raise RuntimeError(f"session did not start: {gw.state} {gw.handoff.reason}")
+        # the gateway refused to start (e.g. a false detection at boot): safe, but a stop
+        res.stopped, res.t_stop, res.stop_reason = True, 0.0, f"START_REFUSED:{r_start}"
+        return res
 
     crashed = False
     oracle_fired = False

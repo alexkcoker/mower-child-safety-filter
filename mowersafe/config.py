@@ -163,6 +163,7 @@ class WorldParams:
     freeze_at: float = -1.0          # gateway freeze start time (s), <0 = none
     freeze_s: float = 0.0
     harm_clearance: float = P("harm_clearance")
+    mu: float = 0.6                  # tyre-grass traction (assumption); wet grass ~0.35 (assumption)
 
     def with_(self, **kw) -> "WorldParams":
         return replace(self, **kw)

@@ -2,7 +2,9 @@
 """Render the captioned demo animation (simulation only).
 
 Part 1: same child, same seed, three controllers side by side (no filter,
-        fixed 5 m stop, predictive CBF) with the live safety margin.
+        fixed 8 m stop, predictive CBF) with the live safety margin. The
+        child runs at the mower at 4.5 m/s, the fastest the filter assumes:
+        the same setup as the 4.5 m/s point of the one-factor sweep.
 Part 2: the predictive-CBF stop and the human handoff, run through the real
         gateway: alert, denied release while the child is present, clear
         timer, confirmed release, countdown, mowing resumes.
@@ -37,17 +39,30 @@ FPS = 20
 W, H_ = 12.8, 7.2
 C_MOWER, C_CHILD, C_TRACK, C_BLADE = "#257de0", "#f47230", "#6a4ce2", "#ec4647"
 TXT, TXT2 = "#191919", "#666666"
-CONTROLLERS = [("none", "No filter"), ("fixed5", "Fixed stop at 5 m"), ("pcbf", "Predictive CBF")]
+CONTROLLERS = [("none", "No filter"), ("fixed8", "Fixed stop at 8 m"), ("pcbf", "Predictive CBF")]
+DEMO_SPEED = 4.5          # m/s: the assumed maximum child speed (FilterParams), as in the one-factor sweep
+
+
+def demo_cfg(c):
+    from mowersafe.experiments.suites import cfg_for
+    return cfg_for(c, child_speed=(DEMO_SPEED, DEMO_SPEED), early_stop=False)
 
 
 def find_seed():
-    """First seed where no filter and the fixed stop both harm and the CBF does not."""
+    """First seed where no filter and the fixed stop both harm and the CBF does not
+    (at 4.5 m/s the fixed 8 m stop harmed 500 of 500 sweep runs, the CBF 0 of 500)."""
     for s in range(200):
-        cfg = TrialConfig(scenario="dart")
-        r = {c: run_trial(TrialConfig(scenario="dart", controller=c, early_stop=False), s) for c, _ in CONTROLLERS}
-        if r["none"].harm and r["fixed5"].harm and not r["pcbf"].harm:
+        r = {c: run_trial(demo_cfg(c), s) for c, _ in CONTROLLERS}
+        if r["none"].harm and r["fixed8"].harm and not r["pcbf"].harm:
             return s
     raise RuntimeError("no demo seed found")
+
+
+def zz(e):
+    """A harm rate with its count; a zero count shows the 95% upper bound."""
+    if e["k"] == 0:
+        return f"0 of {e['n']:,} (95% upper bound {100 * e['hi']:.2f}%)"
+    return f"{100 * e['p']:.1f}% of {e['n']:,}"
 
 
 def wrap(text, n=52):
@@ -65,8 +80,9 @@ def text_card(fig, lines, sub=None):
     fig.clf()
     fig.patch.set_facecolor("white")
     y = 0.66 if len(lines) <= 5 else 0.78
+    step = 0.08 if len(lines) <= 8 else 0.07
     for i, l in enumerate(lines):
-        fig.text(0.5, y - i * 0.08, l, ha="center", va="center", fontsize=26 if i == 0 else 15,
+        fig.text(0.5, y - i * step, l, ha="center", va="center", fontsize=26 if i == 0 else 15,
                  color=TXT if i == 0 else TXT2, weight="bold" if i == 0 else "normal")
     if sub:
         fig.text(0.5, 0.1, sub, ha="center", fontsize=12, color=TXT2)
@@ -101,7 +117,7 @@ def part1_frames(seed):
     runs = {}
     for c, _ in CONTROLLERS:
         fr = []
-        r = run_trial(TrialConfig(scenario="dart", controller=c, early_stop=False), seed, frames=fr)
+        r = run_trial(demo_cfg(c), seed, frames=fr)
         runs[c] = (r, fr)
     t_end = max(min(r.t_harm if r.harm else r.t_stop or 0, 20) for r, _ in runs.values()) + 2.5
     t_start = max(0.0, min(r.t_first_detect for r, _ in runs.values() if r.t_first_detect == r.t_first_detect) - 3.0)
@@ -161,7 +177,7 @@ def render_overview(OUT):
                 f = fr[min(i, len(fr) - 1)]
                 harmed = r.harm and f["t"] >= r.t_harm - 0.05
                 st = f["state"]
-                status = ("HARM: child within 0.6 m of a moving mower or spinning blade" if harmed else
+                status = ("HARM: child within 0.6 m" if harmed else
                           "stopping: blade off, braking" if st == "STOPPING" else
                           "locked, awaiting a person" if st in ("AWAITING_PERSON", "LOCKED") else "mowing")
                 draw_world(axs[j], f["mower"], f["people"], f["tracks"], f["blade"], name,
@@ -177,7 +193,7 @@ def render_overview(OUT):
                 _, frc = runs[c]
                 tl.plot([x["t"] for x in frc[i0:i + 1]], [min(edge_dist(x), 12) for x in frc[i0:i + 1]],
                         lw=1.2, ls="--" if c != "pcbf" else "-", label=f"{name}: true distance to child (m)",
-                        color={"none": "#9c9c9c", "fixed5": "#f2a600", "pcbf": "#00b894"}[c])
+                        color={"none": "#9c9c9c", "fixed8": "#f2a600", "pcbf": "#00b894"}[c])
             tl.axhline(0.6, color=C_BLADE, lw=0.8)
             tl.text(t0 + 0.05, 0.75, "harm line 0.6 m", fontsize=8, color=C_BLADE)
             tl.set_xlim(t0, t1); tl.set_ylim(-3, 12)
@@ -185,16 +201,23 @@ def render_overview(OUT):
             tl.legend(fontsize=7.5, frameon=False, loc="upper right", ncol=2)
             for s in ("top", "right"):
                 tl.spines[s].set_visible(False)
-            fig.text(0.02, 0.95, f"Same child, same seed ({seed}): the child runs past, then darts at the mower",
+            fig.text(0.02, 0.95, f"Same child, same seed ({seed}): a child runs at the mower at {DEMO_SPEED} m/s "
+                                 "(the fastest the filter assumes)",
                      fontsize=14, color=TXT)
             fig.text(0.02, 0.91, "Orange dot: child (truth). Purple x: what the sensor reported. Red ring: blade spinning. "
                                  "Dashed circle: 10 m sensor range.", fontsize=10, color=TXT2)
             for _ in range(2):          # 0.5x speed
                 writer.grab_frame()
-        hold(5, card(["What happened",
-                      "No filter: keeps mowing. Fixed 5 m stop: stops, but the blade is still spinning",
-                      "when the child arrives. Predictive CBF: stops earlier, when its margin H",
-                      "would have gone negative, so the blade is stopped before the child arrives."]))
+        fx = S["ofat"]
+        hold(6, card(["What happened",
+                      "No filter: keeps mowing. Fixed 8 m stop: stops at 8 m, but a 4.5 m/s child",
+                      "arrives before the blade has stopped. Predictive CBF: stops when its margin H",
+                      "would go negative, which accounts for how fast the child is moving.",
+                      "Over 500 runs at 4.5 m/s: fixed 8 m stop harm %s, predictive CBF %s." % (
+                          zz(fx["child_speed|4.5|fixed8"]["harm"]), zz(fx["child_speed|4.5|pcbf"]["harm"])),
+                      "Fair comparison: at typical child speeds (2-4 m/s, 5,000 runs) the fixed 8 m",
+                      "stop nearly matches it: harm %s against %s." % (
+                          zz(S["main"]["runs_at|fixed8"]["harm"]), zz(S["main"]["runs_at|pcbf"]["harm"]))]))
 
         # ---- part 2: handoff through the real gateway
         rig = Rig(controller="pcbf", seed=3)
@@ -282,21 +305,33 @@ def render_overview(OUT):
         def p(k, met="harm"):
             e = m[k][met]
             return f"{100*e['p']:.1f}% (95% CI {100*e['lo']:.1f}-{100*e['hi']:.1f}%)"
-        def pn(k):
-            return f"{100*S['nuis'][k]['unneeded']['p']:.1f}%"
+        def pp(k, met="harm"):
+            return f"{100*m[k][met]['p']:.1f}%"
         n = m["runs_at|pcbf"]["harm"]["n"]
         ca = S["main_classes"].get("appears|pcbf", {})
         n_h = sum(ca.values())
-        hold(9, card(["Results (simulation, n = %d per scenario)" % n,
-                      "Child runs at mower, harm:",
-                      "no filter %s;  fixed 5 m stop %s" % (p("runs_at|none"), p("runs_at|fixed5")),
-                      "fixed 8 m stop %s;  predictive CBF %s" % (p("runs_at|fixed8"), p("runs_at|pcbf")),
-                      "Child appears 3-6 m away, harm with predictive CBF: %s" % p("appears|pcbf"),
-                      "(%d of %d harms: physically unavoidable even with an instant stop)" % (ca.get("a_unavoidable", 0), n_h),
-                      "Child passes 2.5-8 m, stops with predictive CBF: %s" % p("passes|pcbf", "unneeded")]
-                     + (["Passing 3-12 m, never in danger (1.5 s blade): stops %s, tight-reach filter %s" % (
-                         pn("grid|passes|pcbf|1.5|all"), pn("grid|passes|pcbf_tight|1.5|all"))] if "nuis" in S else []),
-                     sub=f"Numbers read from {summ_path}. Zero harm in n trials is not zero risk."))
+        nu = S["nuis"]
+        th = [nu[f"harm|{sc}|pcbf_tight|1.0"] for sc in ("runs_at", "dart", "pass_turn")]
+        th = [e.get("harm", e) for e in th]
+        hk = max(e["k"] for e in th)               # worst of the three tests
+        hn = min(e["n"] for e in th)
+        def band(c, tb):
+            v = [100 * nu[f"grid|passes|{c}|{tb}|{o}"]["unneeded"]["p"] for o in (6, 7, 8, 9)]
+            return f"{min(v):.1f}-{max(v):.1f}%"
+        hold(11, card(["Results (simulation, held-out seeds)",
+                       "Child runs at the mower, harm in %s runs each:" % f"{n:,}",
+                       "no filter %s;  fixed 8 m stop %s;  predictive CBF %s" % (
+                           pp("runs_at|none"), pp("runs_at|fixed8"), zz(m["runs_at|pcbf"]["harm"])),
+                       "Child appears 3-6 m away: predictive CBF harm %s (%d of %d unavoidable)" % (
+                           pp("appears|pcbf"), ca.get("a_unavoidable", 0), n_h),
+                       "Child passes 2.5-8 m: fixed 8 m stop and predictive CBF both stop %s / %s" % (
+                           pp("passes|fixed8", "unneeded"), pp("passes|pcbf", "unneeded")),
+                       "Fewer unneeded stops (tight-reach variant, needs a faster 1.0 s blade):",
+                       "children passing 6-9 m: stops %s, down from %s; harm %s of %s" % (
+                           band("pcbf_tight", "1.0"), band("pcbf", "1.0"), hk, f"{hn:,}"),
+                       "in each of the run-at, dart and pass-then-turn tests. Less margin when",
+                       "assumptions are broken on purpose (see RESULTS 9.6)."],
+                      sub=f"Numbers read from {summ_path}. Zero harm in n trials is not zero risk."))
         hold(7, card(["Known failure that remains",
                       "If the sensor never detects the child but reports itself healthy,",
                       "a single-sensor filter cannot stop. A second, different sensor helps,",

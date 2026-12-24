@@ -2,7 +2,7 @@
 
 Simulation only. No hardware, network access, accounts or credentials are needed (installing the pinned packages needs internet once).
 
-## Install (Python 3.12; Windows, macOS or Linux)
+## Install (Python 3.11, 3.12, 3.13 or 3.14; Windows, macOS or Linux)
 
 ```bash
 git clone https://github.com/alexkcoker/mower-child-safety-filter
@@ -13,7 +13,7 @@ pip install --require-hashes -r requirements.lock
 pip install --no-deps -e .
 ```
 
-`requirements.lock` pins every package with hashes for Linux, macOS and Windows (numpy 2.4.6, matplotlib 3.10.8, imageio-ffmpeg 0.8.2 for video encoding without a system ffmpeg, pytest 9.0.3). Python 3.11 also works; 3.12 is what CI and the results use. Most committed results were produced with Python 3.13 on Linux, the blade-pause and extra fixed-stop suites with Python 3.12. {{ S["sample_runtime"]["n"] }} sampled held-out trials reproduce bit for bit on Python 3.12 (`mowersafe reproduce --sample`).
+`requirements.lock` pins every package with hashes for Linux, macOS and Windows (numpy 2.4.6, matplotlib 3.10.8, imageio-ffmpeg 0.8.2 for video encoding without a system ffmpeg, pytest 9.0.3). Python 3.11, 3.12, 3.13 and 3.14 are all supported and tested in CI; 3.12 is the main CI version, and 3.13 and 3.14 also reproduce the sampled held-out trials exactly. Most committed results were produced with Python 3.13 on Linux, the blade-pause and extra fixed-stop suites with Python 3.12. {{ S["sample_runtime"]["n"] }} sampled held-out trials reproduce bit for bit on Python 3.12 (`mowersafe reproduce --sample`).
 
 Without Python: `docker build -t mowersafe .` then `docker run --rm -v "$PWD/demo_output:/app/demo_output" mowersafe demo`. In a browser: open the repository in GitHub Codespaces (badge in the README) and run the same commands in its terminal.
 

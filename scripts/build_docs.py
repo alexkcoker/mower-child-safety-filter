@@ -66,6 +66,11 @@ def main():
     def CT(section, key):
         return str(sum(S[section].get(key, {}).values()))
 
+    def BAND(c, tb, offs=(6, 7, 8, 9), metric="unneeded"):
+        """Lowest-highest rate over passing distances in the unneeded-stop grid."""
+        v = [100 * S["nuis"][f"grid|passes|{c}|{tb}|{o}"][metric]["p"] for o in offs]
+        return f"{min(v):.1f}-{max(v):.1f}%"
+
     def F(x, d=2):
         return f"{float(x):.{d}f}"
 
@@ -112,7 +117,7 @@ def main():
             out.append(" None of them is a filter error inside the filter's assumptions.")
         return "\n".join(out)
 
-    ns = dict(PERSIST=PERSIST, TESTS=TESTS, Z=Z, RATE=RATE, R=R, P=P, UB=UB, N=N, K=K, C=C, CT=CT, F=F, TABLE=TABLE, META=META, S=S)
+    ns = dict(BAND=BAND, PERSIST=PERSIST, TESTS=TESTS, Z=Z, RATE=RATE, R=R, P=P, UB=UB, N=N, K=K, C=C, CT=CT, F=F, TABLE=TABLE, META=META, S=S)
     tdir = os.path.join(ROOT, "templates")
     files = []
     for dp, _, fns in os.walk(tdir):

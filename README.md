@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/alexkcoker/mower-child-safety-filter)
 
-[![Overview: no filter, a fixed 5 m stop and the predictive filter side by side (simulation)](docs/media/overview.gif)](https://alexkcoker.github.io/mower-child-safety-filter/media/overview.mp4)
+[![Overview: no filter, a fixed 8 m stop and the predictive filter side by side (simulation)](docs/media/overview.gif)](https://alexkcoker.github.io/mower-child-safety-filter/media/overview.mp4)
 
 **[Watch the demos](https://alexkcoker.github.io/mower-child-safety-filter/)** · **[Run it in 1 command](#run-it-yourself)** · **[Results](docs/RESULTS.md)** · [Technical details](docs/TECHNICAL.md) · [Limitations](docs/LIMITATIONS.md)
 
@@ -17,6 +17,8 @@
 **The safeguard.** Every command to the mower goes through one gateway. Before each movement, a *control barrier function* (CBF: a number H that must stay non-negative for the system to be safe) computes the closest any child could get, moving within assumed limits (at most 4.5 m/s and 3.0 m/s²), while the mower brakes and its blade spins down. If no command keeps H ≥ 0, the mower cuts the blade, brakes and locks. Missing, stale or frozen sensor data also stops it. Only a person at the mower can release it.
 
 **Headline result (simulation, held-out seeds).** When a child runs at the mower, the predictive filter's harm was 0 of 5,000 (95% upper bound 0.08%), against 100.0% with no filter, 83.4% with a fixed 5 m stop and 0.3% with a fixed 8 m stop. **On these main tests a fixed 8 m stop nearly matches the filter, and both stop for every child who passes within the test distances.** The filter's advantage shows when conditions are worse than a fixed distance was tuned for (simulation, 500 runs each): with a child running at 4.5 m/s, the fixed 8 m stop harmed 100.0% of runs and the filter 0 of 500 (95% upper bound 0.76%); with 0.5 s of sensor latency, 32.4% against 0 of 500 (95% upper bound 0.76%); with a blade that takes 2 s to stop, 41.4% against 7.4%. Zero harm in a finite number of trials is not zero risk; the bracket is the 95% upper bound.
+
+**Stopping only when a child is in danger (variant; needs a faster blade than the main tests assume).** With a blade that stops in 1.0 s instead of 1.5 s, the tight-reach version of the filter (`pcbf_tight`) cut unneeded stops for children passing 6-9 m away from 87.2-88.2% to 0.0-0.4%, in simulation (800 passing children per distance). It still caused no harm: 0 of 5,000 (95% upper bound 0.08%) when a child runs at the mower, 0 of 5,000 (95% upper bound 0.08%) for a sudden turn and 0 of 5,000 (95% upper bound 0.08%) when a child passes and then turns. With the 1.5 s blade it helps only from 8 m out (0.0-0.4% at 8-9 m, against 92.5-100.0%). The cost: when assumptions are broken on purpose it has less margin, harming 52 randomized trials that the main filter did not (and 5 the other way), every one outside the filter's assumptions ([RESULTS 9.4-9.6](docs/RESULTS.md#94-children-passing-at-3-12-m-four-speeds-three-blade-times)). It is reported as a variant, not the headline.
 
 ## Challenge approach
 
@@ -77,7 +79,7 @@ What this shows: the predictive filter prevents harm when a child runs at the mo
 * **Simulation only.** No real mower, sensor or child; every child, braking and sensor parameter is an assumption ([list](docs/LIMITATIONS.md#parameters-that-are-assumptions)).
 * **A sensor that sees nothing but reports healthy defeats a single-sensor filter** (100.0% harm). A second, different sensor lowers this to 49.3%; failures that blind both remain.
 * **Outside its assumptions it fails:** a child at 5 m/s (26.0% harm), a blade that takes 3 s to stop (63.6%), a wet 20° slope (100.0%).
-* **It stops too often** for children walking past (table above). Two improvements reduce this ([RESULTS 9-10](docs/RESULTS.md)) but are reported as variants, not the headline.
+* **It stops too often** for children walking past (table above). The tight-reach variant fixes this for children 6-9 m away only with a faster 1.0 s blade (headline above); with the 1.5 s blade it still stops for most children passing 5-7 m away. Variants are not the headline.
 * The alert only informs a person; the automatic stop is the protection. Details: [LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Run it yourself
@@ -86,7 +88,7 @@ Every command is pure Python and works on Windows, macOS and Linux.
 
 | Option | Commands | Expected |
 |---|---|---|
-| **Python 3.12** | `git clone https://github.com/alexkcoker/mower-child-safety-filter`<br/>`cd mower-child-safety-filter`<br/>`python -m venv .venv` then activate it<br/>`pip install --require-hashes -r requirements.lock`<br/>`pip install --no-deps -e .`<br/>`mowersafe demo` | about 6 minutes for all six videos (343 s measured clip by clip while another 16-process simulation used every core; expect less on an idle machine) |
+| **Python 3.11-3.14** | `git clone https://github.com/alexkcoker/mower-child-safety-filter`<br/>`cd mower-child-safety-filter`<br/>`python -m venv .venv` then activate it<br/>`pip install --require-hashes -r requirements.lock`<br/>`pip install --no-deps -e .`<br/>`mowersafe demo` | about 6 minutes for all six videos (343 s measured clip by clip while another 16-process simulation used every core; expect less on an idle machine) |
 | **Docker only** | `docker build -t mowersafe .`<br/>`docker run --rm -v "$PWD/demo_output:/app/demo_output" mowersafe demo` | the same videos in `./demo_output/` |
 | **Browser only** | Click the Codespaces badge above, wait for setup, then run `mowersafe demo` in the terminal | the same videos in `demo_output/` |
 

@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/alexkcoker/mower-child-safety-filter)
 
-[![Overview: no filter, a fixed 5 m stop and the predictive filter side by side (simulation)](docs/media/overview.gif)](https://alexkcoker.github.io/mower-child-safety-filter/media/overview.mp4)
+[![Overview: no filter, a fixed 8 m stop and the predictive filter side by side (simulation)](docs/media/overview.gif)](https://alexkcoker.github.io/mower-child-safety-filter/media/overview.mp4)
 
 **[Watch the demos](https://alexkcoker.github.io/mower-child-safety-filter/)** · **[Run it in 1 command](#run-it-yourself)** · **[Results](docs/RESULTS.md)** · [Technical details](docs/TECHNICAL.md) · [Limitations](docs/LIMITATIONS.md)
 
@@ -17,6 +17,8 @@
 **The safeguard.** Every command to the mower goes through one gateway. Before each movement, a *control barrier function* (CBF: a number H that must stay non-negative for the system to be safe) computes the closest any child could get, moving within assumed limits (at most {{ S["params"]["child_v_max"] }} m/s and {{ S["params"]["child_a_max"] }} m/s²), while the mower brakes and its blade spins down. If no command keeps H ≥ 0, the mower cuts the blade, brakes and locks. Missing, stale or frozen sensor data also stops it. Only a person at the mower can release it.
 
 **Headline result (simulation, held-out seeds).** When a child runs at the mower, the predictive filter's harm was {{ Z("main","runs_at|pcbf") }}, against {{ P("main","runs_at|none") }} with no filter, {{ P("main","runs_at|fixed5") }} with a fixed 5 m stop and {{ P("main","runs_at|fixed8") }} with a fixed 8 m stop. **On these main tests a fixed 8 m stop nearly matches the filter, and both stop for every child who passes within the test distances.** The filter's advantage shows when conditions are worse than a fixed distance was tuned for (simulation, 500 runs each): with a child running at 4.5 m/s, the fixed 8 m stop harmed {{ P("ofat","child_speed|4.5|fixed8") }} of runs and the filter {{ Z("ofat","child_speed|4.5|pcbf") }}; with 0.5 s of sensor latency, {{ P("ofat","latency_s|0.5|fixed8") }} against {{ Z("ofat","latency_s|0.5|pcbf") }}; with a blade that takes 2 s to stop, {{ P("ofat","blade_stop_s|2.0|fixed8") }} against {{ P("ofat","blade_stop_s|2.0|pcbf") }}.<!--IF extra--> FIXED_README_TEXT<!--END--> Zero harm in a finite number of trials is not zero risk; the bracket is the 95% upper bound.
+
+**Stopping only when a child is in danger (variant; needs a faster blade than the main tests assume).** With a blade that stops in 1.0 s instead of 1.5 s, the tight-reach version of the filter (`pcbf_tight`) cut unneeded stops for children passing 6-9 m away from {{ BAND("pcbf","1.0") }} to {{ BAND("pcbf_tight","1.0") }}, in simulation ({{ N("nuis","grid|passes|pcbf_tight|1.0|6","unneeded") }} passing children per distance). It still caused no harm: {{ Z("nuis","harm|runs_at|pcbf_tight|1.0") }} when a child runs at the mower, {{ Z("nuis","harm|dart|pcbf_tight|1.0") }} for a sudden turn and {{ Z("nuis","harm|pass_turn|pcbf_tight|1.0") }} when a child passes and then turns. With the 1.5 s blade it helps only from 8 m out ({{ BAND("pcbf_tight","1.5",(8, 9)) }} at 8-9 m, against {{ BAND("pcbf","1.5",(8, 9)) }}). The cost: when assumptions are broken on purpose it has less margin, harming {{ S["tight"]["combined_paired"]["newly_harmed"] }} randomized trials that the main filter did not (and {{ S["tight"]["combined_paired"]["newly_safe"] }} the other way), every one outside the filter's assumptions ([RESULTS 9.4-9.6](docs/RESULTS.md#94-children-passing-at-3-12-m-four-speeds-three-blade-times)). It is reported as a variant, not the headline.
 
 ## Challenge approach
 
@@ -65,7 +67,7 @@ What this shows: the predictive filter prevents harm when a child runs at the mo
 * **Simulation only.** No real mower, sensor or child; every child, braking and sensor parameter is an assumption ([list](docs/LIMITATIONS.md#parameters-that-are-assumptions)).
 * **A sensor that sees nothing but reports healthy defeats a single-sensor filter** ({{ P("day4","Child never detected, sensor reports healthy|pcbf","hit") }} harm). A second, different sensor lowers this to {{ P("sensor2","A stuck, reports healthy|pcbf2") }}; failures that blind both remain.
 * **Outside its assumptions it fails:** a child at 5 m/s ({{ P("ofat","child_speed|5.0|pcbf") }} harm), a blade that takes 3 s to stop ({{ P("ofat","blade_stop_s|3.0|pcbf") }}), a wet 20° slope ({{ P("ofat","slope_deg_wet|20|pcbf") }}).
-* **It stops too often** for children walking past (table above). Two improvements reduce this ([RESULTS 9-10](docs/RESULTS.md)) but are reported as variants, not the headline.
+* **It stops too often** for children walking past (table above). The tight-reach variant fixes this for children 6-9 m away only with a faster 1.0 s blade (headline above); with the 1.5 s blade it still stops for most children passing 5-7 m away. Variants are not the headline.
 * The alert only informs a person; the automatic stop is the protection. Details: [LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Run it yourself
@@ -74,7 +76,7 @@ Every command is pure Python and works on Windows, macOS and Linux.
 
 | Option | Commands | Expected |
 |---|---|---|
-| **Python 3.12** | `git clone https://github.com/alexkcoker/mower-child-safety-filter`<br/>`cd mower-child-safety-filter`<br/>`python -m venv .venv` then activate it<br/>`pip install --require-hashes -r requirements.lock`<br/>`pip install --no-deps -e .`<br/>`mowersafe demo` | {{ S["demo_runtime"]["text"] }} |
+| **Python 3.11-3.14** | `git clone https://github.com/alexkcoker/mower-child-safety-filter`<br/>`cd mower-child-safety-filter`<br/>`python -m venv .venv` then activate it<br/>`pip install --require-hashes -r requirements.lock`<br/>`pip install --no-deps -e .`<br/>`mowersafe demo` | {{ S["demo_runtime"]["text"] }} |
 | **Docker only** | `docker build -t mowersafe .`<br/>`docker run --rm -v "$PWD/demo_output:/app/demo_output" mowersafe demo` | the same videos in `./demo_output/` |
 | **Browser only** | Click the Codespaces badge above, wait for setup, then run `mowersafe demo` in the terminal | the same videos in `demo_output/` |
 

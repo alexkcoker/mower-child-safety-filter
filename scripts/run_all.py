@@ -88,7 +88,8 @@ def main():
             ("nuisance", suites.nuisance_jobs(**NN), False),
             ("tight", suites.tight_jobs(**NT), False),
             ("soft", suites.soft_jobs(**NS), False),
-            ("extra", suites.extra_jobs(**NE), False)]
+            ("extra", suites.extra_jobs(**NE), False),
+            ("ofat_fixed", suites.ofat_jobs(N["ofat"], controllers=suites.OFAT_FIXED), False)]
     if not only or "stopping" in only:
         from mowersafe.danger import stopping_table, velocity_window_table
         with open(os.path.join(out, "stopping_distance.json"), "w") as f:

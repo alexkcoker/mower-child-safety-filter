@@ -1,6 +1,6 @@
 {
- "demo_runtime": {"text": "about 6 minutes for all six videos (343 s measured clip by clip while another 16-process simulation used every core; expect less on an idle machine)", "machine": "a Linux desktop with an AMD Ryzen 7 8700F (8 cores, 16 threads), Python 3.12"},
- "check_runtime": {"n": 27, "text": "21 s"},
- "test_runtime": {"text": "90 s"},
- "sample_runtime": {"n": "1,080", "text": "35 s"}
+ "demo_runtime": {"text": "about 70 s for all six videos", "machine": "a Linux desktop with an AMD Ryzen 7 8700F (8 cores, 16 threads), Python 3.12, otherwise idle"},
+ "check_runtime": {"n": 22, "text": "about 5 s"},
+ "test_runtime": {"text": "about 27 s"},
+ "sample_runtime": {"n": "1,320", "text": "18 s"}
 }

@@ -57,7 +57,8 @@ Measured runtimes of the committed run (`results/run_meta.json`; one worker proc
 | Tight-reach filter on the main, gateway and combined suites | {{ f"{S['trials']['tight']:,}" }} | {{ META("tight_seconds") }} |
 <!--IF soft-->| Blade pause variants | {{ f"{S['trials']['soft']:,}" }} | {{ META("soft_seconds") }} |
 <!--END--><!--IF extra-->| Fixed 8-12 m stops and frozen sensor | {{ f"{S['trials']['extra']:,}" }} | {{ META("extra_seconds") }} |
-<!--END-->
+<!--END-->| One factor at a time, fixed 9, 10 and 12 m stops (same seeds) | {{ f"{S['trials']['ofat_fixed']:,}" }} | {{ META("ofat_fixed_seconds") }} |
+
 
 ## Determinism
 

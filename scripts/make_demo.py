@@ -215,9 +215,10 @@ def render_overview(OUT):
                       "would go negative, which accounts for how fast the child is moving.",
                       "Over 500 runs at 4.5 m/s: fixed 8 m stop harm %s, predictive CBF %s." % (
                           zz(fx["child_speed|4.5|fixed8"]["harm"]), zz(fx["child_speed|4.5|pcbf"]["harm"])),
-                      "Fair comparison: at typical child speeds (2-4 m/s, 5,000 runs) the fixed 8 m",
-                      "stop nearly matches it: harm %s against %s." % (
-                          zz(S["main"]["runs_at|fixed8"]["harm"]), zz(S["main"]["runs_at|pcbf"]["harm"]))]))
+                      "Fair comparison: a fixed stop at 10 m or more matches the filter on harm,",
+                      "including here (%s at 4.5 m/s), and stops for passing children as often." % (
+                          zz(fx["child_speed|4.5|fixed10"]["harm"])),
+                      "The filter's advantage: its distance shrinks when the mower can stop faster."]))
 
         # ---- part 2: handoff through the real gateway
         rig = Rig(controller="pcbf", seed=3)
@@ -324,8 +325,11 @@ def render_overview(OUT):
                            pp("runs_at|none"), pp("runs_at|fixed8"), zz(m["runs_at|pcbf"]["harm"])),
                        "Child appears 3-6 m away: predictive CBF harm %s (%d of %d unavoidable)" % (
                            pp("appears|pcbf"), ca.get("a_unavoidable", 0), n_h),
-                       "Child passes 2.5-8 m: fixed 8 m stop and predictive CBF both stop %s / %s" % (
-                           pp("passes|fixed8", "unneeded"), pp("passes|pcbf", "unneeded")),
+                       "Fixed 10 m stop: harm %s of %s; stops for %s of passing children (filter %s)" % (
+                           S["extra"]["harm|runs_at|fixed10"]["harm"]["k"],
+                           f"{S['extra']['harm|runs_at|fixed10']['harm']['n']:,}",
+                           f"{100 * S['extra']['grid|fixed10']['locked']['p']:.1f}%",
+                           f"{100 * S['extra']['grid|pcbf']['locked']['p']:.1f}%"),
                        "Fewer unneeded stops (tight-reach variant, needs a faster 1.0 s blade):",
                        "children passing 6-9 m: stops %s, down from %s; harm %s of %s" % (
                            band("pcbf_tight", "1.0"), band("pcbf", "1.0"), hk, f"{hn:,}"),

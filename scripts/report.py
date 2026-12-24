@@ -696,11 +696,11 @@ def extra_section(raw, S, T):
             out[f"grid|{c}|{off}"] = soft_stats(g[("off", c, off)])
         for sc in ("runs_at", "dart", "pass_turn"):
             out[f"harm|{sc}|{c}"] = soft_stats(g[("nuis_harm", sc, c)])
-    fr = collections.defaultdict(list)
+    fz = collections.defaultdict(list)
     for r in rows:
         if r["suite"] == "frozen":
-            fr[(r["case"], r["controller"])].append(r)
-    for (case, c), rs in fr.items():
+            fz[(r["case"], r["controller"])].append(r)
+    for (case, c), rs in fz.items():
         n = len(rs)
         out[f"frozen|{case}|{c}"] = {"harm": rate(sum(r["harm"] for r in rs), n),
                                      "stopped": rate(sum(r["stopped"] for r in rs), n),
@@ -885,7 +885,11 @@ def main():
 
     # ---------------- OFAT
     of = load(os.path.join(raw, "ofat.jsonl.gz"))
-    osum = summarize(of, ["factor", "value"])
+    pfx = os.path.join(raw, "ofat_fixed.jsonl.gz")      # fixed 9, 10, 12 m stops on the same seeds
+    ofx = load(pfx) if os.path.exists(pfx) else []
+    if ofx:
+        S["trials"]["ofat_fixed"] = len(ofx)
+    osum = summarize(of + ofx, ["factor", "value"])
     S["ofat"] = {f"{k[0]}|{k[1]}|{k[2]}": {"harm": v["harm"], "unneeded": v["unneeded"],
                                           "nogo_violation": v["nogo_violation"], "stopped": v["stopped"]}
                  for k, v in osum.items()}
@@ -1004,6 +1008,24 @@ def main():
     tight_section(raw, S, T)
     soft_section(raw, S, T)
     extra_section(raw, S, T)
+    # one-factor sweep: settings where the predictive CBF and a fixed 9-12 m stop differ in harm
+    # (95% intervals do not overlap), same seeds
+    if "extra" in S:
+        cmp = {}
+        vals = sorted({k.rsplit("|", 1)[0] for k in S["ofat"]})
+        for fx in ("fixed9", "fixed10", "fixed12"):
+            better, worse, n = [], [], 0
+            for v in vals:
+                a_, b_ = S["ofat"].get(f"{v}|pcbf"), S["ofat"].get(f"{v}|{fx}")
+                if not a_ or not b_ or a_["harm"]["n"] == 0 or b_["harm"]["n"] == 0:
+                    continue
+                n += 1
+                if a_["harm"]["hi"] < b_["harm"]["lo"]:
+                    better.append(v)
+                elif b_["harm"]["hi"] < a_["harm"]["lo"]:
+                    worse.append(v)
+            cmp[fx] = {"settings": n, "filter_lower_harm": better, "fixed_lower_harm": worse}
+        S["extra"]["ofat_vs_fixed"] = cmp
 
     # ---------------- adversarial
     adv = json.load(open(os.path.join(raw, "adversarial.json")))
@@ -1032,6 +1054,9 @@ def main():
     T["parameters"] = parameter_table_markdown()
     from mowersafe.config import PARAMETERS
     S["params"] = {k: p.value for k, p in PARAMETERS.items()}
+    mp = os.path.join(D, "soft_mechanism.json")          # scripts/soft_mechanism.py
+    if os.path.exists(mp) and "soft" in S:
+        S["soft"]["mechanism"] = {k: v for k, v in json.load(open(mp)).items() if k != "cases"}
     rp = os.path.join(D, "runtimes.json")
     if os.path.exists(rp):
         S.update(json.load(open(rp)))

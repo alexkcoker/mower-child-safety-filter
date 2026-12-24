@@ -253,7 +253,13 @@ Paired on the same seeds across sections 9.4, 9.5 and this one: the current filt
 
 {{ TABLE("soft_day4") if "soft" in S else "" }}
 
-{{ SOFT_COMBINED_TEXT }}
+### 10.4 Randomized combined test: blade pause fails inside its own assumptions (unfavourable)
+
+Same 10,000 randomized trials as sections 5 and 9.6. Harm: tight reach with blade pause {{ "%.1f%%" % (100 * S["soft"]["combined"]["pcbf_tight_soft"]["harm"]["p"]) }}, tight reach (stop and lock) {{ "%.1f%%" % (100 * S["soft"]["combined"]["pcbf_tight"]["harm"]["p"]) }}, current filter {{ "%.1f%%" % (100 * S["soft"]["combined"]["pcbf"]["harm"]["p"]) }}. Paired on the same trials, blade pause harmed {{ S["soft"]["combined_paired|pcbf"]["newly_harmed"] }} trials that the current filter did not ({{ S["soft"]["combined_paired|pcbf"]["newly_safe"] }} the other way), and {{ S["soft"]["combined_paired|pcbf_tight"]["newly_harmed"] }} that tight reach without pause did not ({{ S["soft"]["combined_paired|pcbf_tight"]["newly_safe"] }} the other way).
+
+Those paired trials all break at least one assumption. But the failure classification finds a worse problem. Of the {{ S["soft"]["c_investigation"]["n"] }} blade-pause harms classed as filter errors, {{ S["soft"]["c_investigation"]["persist_after_restoring_all"] }} stay harmed when every broken assumption is put back inside the filter's limits, and **{{ S["soft"]["c_investigation"]["persist_classes"].get("c_filter", 0) }} of them are still filter errors.** The stop-and-lock filters have none (section 9.6). `scripts/soft_mechanism.py` re-runs these {{ S["soft"]["mechanism"]["n"] }} trials with the assumptions restored: blade pause harmed {{ S["soft"]["mechanism"]["harm_blade_pause"] }}, stop and lock {{ S["soft"]["mechanism"]["harm_stop_and_lock"] }}. In {{ S["soft"]["mechanism"]["restarted_before_harm"] }} the blade had restarted on its own before the harm; in the other {{ S["soft"]["mechanism"]["no_restart"] }} the mower drove again with the blade off and reached the child. Most are children who fall, crawl or stop and go ({{ ", ".join(f"{k} {v}" for k, v in sorted(S["soft"]["mechanism"]["scenarios"].items())) }}): the tracker loses or underestimates them, and a paused mower resumes on that estimate, where a locked mower waits for a person.
+
+**Verdict.** Blade pause removes the lock for every passing child and causes no harm in the run-at, sudden-turn and pass-then-turn tests. In its current form, though, it is **not safe enough to recommend**, even in simulation: it has filter errors inside its own assumptions that stop and lock does not. It stays a variant with an open defect. Fixing it needs, at least, a restart rule that does not rely on the tracker alone, for example requiring the full release conditions for any restart after a person was within reach.
 <!--ELSE-->**Held-out results for this variant are not in this package yet** (the run was still in progress when it was built). It is covered by the unit tests in `tests/test_blade_pause.py`; no held-out numbers are claimed for it.
 <!--END-->
 
@@ -269,7 +275,15 @@ Every row is either a test in `tests/` (pass or fail recorded in `results/pytest
 
 {{ TABLE("fixed_vs_filter") if "extra" in S else "(not run)" }}
 
-{{ FIXED_TEXT }}
+**What this shows (simulation).** On the default tests, a fixed stop at 9 m or more had no harm, the same as the filter, and stopped for children passing 3-12 m away about as often ({{ P("extra","grid|fixed10","locked") }} at 10 m, {{ P("extra","grid|pcbf","locked") }} for the current filter). The tight-reach filter stops less ({{ P("extra","grid|pcbf_tight","locked") }}). The fixed 8 m stop stops less too ({{ P("extra","grid|fixed8","locked") }}), but harmed {{ P("extra","harm|pass_turn|fixed8") }} of children who pass and then turn at the mower.
+
+The one-factor sweep (section 4) was re-run for the fixed 9, 10 and 12 m stops on the same seeds. Settings where the 95% intervals of harm do not overlap:
+
+| Fixed stop | Settings | Filter has lower harm | Fixed stop has lower harm |
+|---|---|---|---|
+{{ "\n".join(f"| {fx.replace('fixed', '')} m | {d['settings']} | {len(d['filter_lower_harm'])}: {', '.join(x.replace('|', ' = ') for x in d['filter_lower_harm']) or '-'} | {len(d['fixed_lower_harm'])}: {', '.join(x.replace('|', ' = ') for x in d['fixed_lower_harm']) or '-'} |" for fx, d in S["extra"]["ofat_vs_fixed"].items()) }}
+
+So a fixed stop at 10 m or more is as protective as the current filter in this simulation, and more protective when the child is faster or the blade slower than the filter assumes: the filter trusts its assumptions, and a large fixed distance has spare margin. The filter's measured advantage is different: its distance follows the mower's stopping time, so with a faster blade it stops far less often (section 9.4), with no harm in the run-at, sudden-turn and pass-then-turn tests. A fixed distance does not change with the blade, and has to be found by testing: 9 m was not enough in {{ len(S["extra"]["ofat_vs_fixed"]["fixed9"]["filter_lower_harm"]) }} stress settings.
 
 **Frozen sensor** (the camera driver keeps re-sending its last frame; the gateway treats a frame stamp that stops advancing, or identical detections, for longer than {{ S["params"]["stale_after"] }} s as stale):
 

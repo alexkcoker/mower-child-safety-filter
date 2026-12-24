@@ -34,5 +34,6 @@
 | Physical (child runs at the mower) | Crawling child in tall grass (camera only) | one-factor suite, `hidden_by|grass` | 500 runs | **FAILED: harm in 39.0%** (no filter 39.0%); stopped in 0% |
 | Physical (child runs at the mower) | Sensor sees nothing but reports healthy (one sensor) | one-factor suite, `total_failure|stuck healthy` | 500 runs | **FAILED: harm in 100.0%** (no filter 100.0%); stopped in 0% |
 | Physical (child runs at the mower) | Sensor data stops entirely | one-factor suite, `total_failure|after 0.5 s` | 500 runs | prevented: harm 0 of 500 (95% upper bound 0.76%); stopped in 100% |
+| Physical | Camera frozen while a child runs at the mower | frozen-sensor suite | 2,000 runs | prevented: harm 0 of 2000 (95% upper bound 0.19%) |
 | Adversarial search | Random search for the mildest conditions that cause harm | 600 conditions x 10 seeds | 6,000 runs | **FAILED** under 169 of 600 conditions; shrinking them toward the defaults found 1 harmful condition inside every assumption (a child chasing the mower; RESULTS section 6) |
 | Adversarial search | Random conditions inside every assumption | 3,000 conditions | 3,000 runs | **FAILED in 2** (a child chasing the mower; classified b_perception_told_too_late) |

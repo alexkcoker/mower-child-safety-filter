@@ -16,6 +16,7 @@ from .runner import run_jobs
 
 REPORT_BASE = 10_000_000
 CONTROLLERS = ("none", "fixed3", "fixed5", "fixed8", "cbf_plain", "pcbf", "pcbf2")
+OFAT_FIXED = ("fixed9", "fixed10", "fixed12")      # added 2026-12-23: same seeds as the one-factor sweep
 ABLATIONS = ("pcbf_no_noise", "pcbf_no_latency", "pcbf_no_accel")
 MAIN = ("runs_at", "dart", "appears", "passes")
 MAIN_NAMES = {"runs_at": "Runs at mower", "dart": "Sudden turn (dart)",

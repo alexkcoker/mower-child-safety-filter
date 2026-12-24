@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 SAMPLE = os.path.join(ROOT, "results", "row_sample.json.gz")
-SUITES = ("main", "range", "day4", "sensor2", "ofat", "combined", "improve", "nuisance", "tight", "soft", "extra")
+SUITES = ("main", "range", "day4", "sensor2", "ofat", "combined", "improve", "nuisance", "tight", "soft", "extra", "ofat_fixed")
 VOLATILE = {"filter_ms"}                              # wall-clock timings: machine dependent
 LABEL_KEYS = ("suite", "scenario", "controller", "value", "factor", "case", "idx")
 PER_SUITE = 120
@@ -54,7 +54,8 @@ def _jobs_for(suite):
     from mowersafe.experiments import suites as S
     f = {"main": S.main_jobs, "range": S.range_jobs, "day4": S.day4_jobs, "sensor2": S.sensor2_jobs,
          "ofat": S.ofat_jobs, "combined": S.combined_jobs, "improve": S.improve_jobs,
-         "nuisance": S.nuisance_jobs, "tight": S.tight_jobs, "soft": S.soft_jobs, "extra": S.extra_jobs}[suite]
+         "nuisance": S.nuisance_jobs, "tight": S.tight_jobs, "soft": S.soft_jobs, "extra": S.extra_jobs,
+         "ofat_fixed": lambda: S.ofat_jobs(controllers=S.OFAT_FIXED)}[suite]
     return f()
 
 

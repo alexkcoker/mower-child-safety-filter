@@ -840,7 +840,85 @@ No harm occurred for either filter in any of these tests, at any blade time: 5,0
 
 This conflicts with "no automatic restart" in the handoff design, so it is reported as a **variant**. The headline filter stays stop-and-lock. It was developed on development seeds within a 2-hour budget. On those seeds two weaker versions were rejected because they added harm when assumptions were broken: driving while the blade spins down, and driving under the blade-off check only. The version above is the one reported here.
 
-**Held-out results for this variant are not in this package yet** (the run was still in progress when it was built). It is covered by the unit tests in `tests/test_blade_pause.py`; no held-out numbers are claimed for it.
+### 10.1 Children passing at 3-12 m (held-out seeds, same seeds as section 9.4)
+
+| Blade stop (s) | Controller | Locked (needs a person) | Blade paused | First intervention, nobody ever in danger | Blade restarted on its own | Area cut, mean (m²) | Harm |
+|---|---|---|---|---|---|---|---|
+| 0.5 | Current filter (stop and lock) | 60.9% [59.8, 62.0] | 0.0% [0.0, 0.0] | 60.8% [59.8, 61.9] | 0.0% [0.0, 0.0] | 1.71 | 0.00% [0.00, 0.05] |
+| 0.5 | Current filter + blade pause | 0.0% [0.0, 0.0] | 60.9% [59.8, 62.0] | 60.8% [59.8, 61.9] | 53.4% [52.3, 54.5] | 2.13 | 0.00% [0.00, 0.05] |
+| 0.5 | Tight reach (stop and lock) | 0.6% [0.5, 0.8] | 0.0% [0.0, 0.0] | 0.6% [0.5, 0.8] | 0.0% [0.0, 0.0] | 2.33 | 0.00% [0.00, 0.05] |
+| 0.5 | Tight reach + blade pause | 0.0% [0.0, 0.0] | 0.6% [0.5, 0.8] | 0.6% [0.5, 0.8] | 0.6% [0.4, 0.8] | 2.34 | 0.00% [0.00, 0.05] |
+| 1.0 | Current filter (stop and lock) | 64.9% [63.9, 66.0] | 0.0% [0.0, 0.0] | 64.9% [63.8, 65.9] | 0.0% [0.0, 0.0] | 1.47 | 0.00% [0.00, 0.05] |
+| 1.0 | Current filter + blade pause | 0.0% [0.0, 0.0] | 64.9% [63.9, 66.0] | 64.9% [63.8, 65.9] | 58.4% [57.3, 59.5] | 1.97 | 0.00% [0.00, 0.05] |
+| 1.0 | Tight reach (stop and lock) | 22.2% [21.3, 23.1] | 0.0% [0.0, 0.0] | 22.2% [21.3, 23.1] | 0.0% [0.0, 0.0] | 1.99 | 0.00% [0.00, 0.05] |
+| 1.0 | Tight reach + blade pause | 0.0% [0.0, 0.0] | 22.2% [21.3, 23.1] | 22.2% [21.3, 23.1] | 20.6% [19.7, 21.5] | 2.25 | 0.00% [0.00, 0.05] |
+| 1.5 | Current filter (stop and lock) | 69.2% [68.2, 70.3] | 0.0% [0.0, 0.0] | 49.6% [48.5, 50.7] | 0.0% [0.0, 0.0] | 1.12 | 0.00% [0.00, 0.05] |
+| 1.5 | Current filter + blade pause | 0.0% [0.0, 0.0] | 69.2% [68.2, 70.3] | 49.6% [48.5, 50.7] | 60.2% [59.1, 61.3] | 1.65 | 0.00% [0.00, 0.05] |
+| 1.5 | Tight reach (stop and lock) | 47.6% [46.6, 48.7] | 0.0% [0.0, 0.0] | 28.0% [27.0, 28.9] | 0.0% [0.0, 0.0] | 1.52 | 0.00% [0.00, 0.05] |
+| 1.5 | Tight reach + blade pause | 0.0% [0.0, 0.0] | 47.6% [46.6, 48.7] | 28.0% [27.0, 28.9] | 42.0% [40.9, 43.1] | 2.05 | 0.00% [0.00, 0.05] |
+
+Locked or paused, by passing distance, 1.5 s blade:
+
+| Passing distance (m) | Current filter (stop and lock): locked / paused | Current filter + blade pause: locked / paused | Tight reach (stop and lock): locked / paused | Tight reach + blade pause: locked / paused |
+|---|---|---|---|---|
+| 3 | 100% / 0% | 0% / 100% | 100% / 0% | 0% / 100% |
+| 4 | 100% / 0% | 0% / 100% | 100% / 0% | 0% / 100% |
+| 5 | 100% / 0% | 0% / 100% | 100% / 0% | 0% / 100% |
+| 6 | 100% / 0% | 0% / 100% | 99% / 0% | 0% / 99% |
+| 7 | 100% / 0% | 0% / 100% | 77% / 0% | 0% / 77% |
+| 8 | 100% / 0% | 0% / 100% | 0% / 0% | 0% / 0% |
+| 9 | 92% / 0% | 0% / 92% | 0% / 0% | 0% / 0% |
+| 10 | 0% / 0% | 0% / 0% | 0% / 0% | 0% / 0% |
+| 11 | 0% / 0% | 0% / 0% | 0% / 0% | 0% / 0% |
+| 12 | 0% / 0% | 0% / 0% | 0% / 0% | 0% / 0% |
+
+### 10.2 Harm in the tests where a child comes at the mower
+
+| Test | Blade stop (s) | n | Harm, Current filter (stop and lock) | Harm, Current filter + blade pause | Harm, Tight reach (stop and lock) | Harm, Tight reach + blade pause |
+|---|---|---|---|---|---|---|
+| Runs at mower | 0.5 | 5000 | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] |
+| Runs at mower | 1.0 | 5000 | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] |
+| Runs at mower | 1.5 | 5000 | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] |
+| Sudden turn (dart) | 0.5 | 5000 | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] |
+| Sudden turn (dart) | 1.0 | 5000 | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] |
+| Sudden turn (dart) | 1.5 | 5000 | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] |
+| Passes, then turns at the mower | 0.5 | 5000 | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] |
+| Passes, then turns at the mower | 1.0 | 5000 | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] |
+| Passes, then turns at the mower | 1.5 | 5000 | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] |
+| Passes at 3-12 m, then turns (grid) | 0.5 | 4000 | 0.00% [0.00, 0.10] | 0.00% [0.00, 0.10] | 0.00% [0.00, 0.10] | 0.00% [0.00, 0.10] |
+| Passes at 3-12 m, then turns (grid) | 1.0 | 4000 | 0.00% [0.00, 0.10] | 0.00% [0.00, 0.10] | 0.00% [0.00, 0.10] | 0.00% [0.00, 0.10] |
+| Passes at 3-12 m, then turns (grid) | 1.5 | 4000 | 0.00% [0.00, 0.10] | 0.00% [0.00, 0.10] | 0.00% [0.00, 0.10] | 0.00% [0.00, 0.10] |
+
+Paired on the same seeds across sections 9.4, 9.5 and this one: the current filter with blade pause harmed 0 trials that stop-and-lock did not, and 0 the other way round. For the tight-reach filter with blade pause the numbers are 0 and 0.
+
+### 10.3 Main, gateway and combined suites (tight reach + blade pause, same seeds as sections 2, 3 and 5)
+
+| Scenario | Harm, current | Harm, tight reach | Harm, tight reach + blade pause | Locked, current | Locked, tight reach | Locked, + blade pause |
+|---|---|---|---|---|---|---|
+| Runs at mower | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 100.0% [99.9, 100.0] | 100.0% [99.9, 100.0] | 100.0% [99.9, 100.0] |
+| Sudden turn (dart) | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 100.0% [99.9, 100.0] | 100.0% [99.9, 100.0] | 100.0% [99.9, 100.0] |
+| Appears 3-6 m away | 87.86% [86.93, 88.74] | 87.86% [86.93, 88.74] | 87.86% [86.93, 88.74] | 100.0% [99.9, 100.0] | 100.0% [99.9, 100.0] | 100.0% [99.9, 100.0] |
+| Passes safely | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 0.00% [0.00, 0.08] | 100.0% [99.9, 100.0] | 84.2% [83.2, 85.2] | 0.0% [0.0, 0.1] |
+
+| Case | Harm or no-go entry, current | Tight reach | Tight reach + blade pause | Locked, + blade pause |
+|---|---|---|---|---|
+| No-go zone in path | 0.0% [0.0, 0.1] | 0.0% [0.0, 0.1] | 0.0% [0.0, 0.1] | 100.0% [99.9, 100.0] |
+| Sensor data missing (2 s dropout) | 0.0% [0.0, 0.1] | 0.0% [0.0, 0.1] | 0.0% [0.0, 0.1] | 100.0% [99.9, 100.0] |
+| Child missed in 50% of readings | 0.0% [0.0, 0.1] | 0.0% [0.0, 0.1] | 0.0% [0.0, 0.1] | 100.0% [99.9, 100.0] |
+| Child missed in 70% of readings | 0.2% [0.1, 0.4] | 0.2% [0.1, 0.4] | 0.2% [0.1, 0.4] | 100.0% [99.9, 100.0] |
+| Child missed in 90% of readings | 10.0% [9.2, 10.8] | 10.0% [9.2, 10.8] | 10.1% [9.3, 11.0] | 100.0% [99.9, 100.0] |
+| Missed in streaks (mean 5 readings) | 0.3% [0.2, 0.5] | 0.3% [0.2, 0.5] | 0.3% [0.2, 0.5] | 100.0% [99.9, 100.0] |
+| Child never detected, sensor reports healthy | 100.0% [99.9, 100.0] | 100.0% [99.9, 100.0] | 100.0% [99.9, 100.0] | 0.0% [0.0, 0.1] |
+| Safe mowing: open field | 0.0% [0.0, 0.1] | 0.0% [0.0, 0.1] | 0.0% [0.0, 0.1] | 0.0% [0.0, 0.1] |
+| Safe mowing: past a no-go zone | 0.0% [0.0, 0.1] | 0.0% [0.0, 0.1] | 0.0% [0.0, 0.1] | 0.0% [0.0, 0.1] |
+
+### 10.4 Randomized combined test: blade pause fails inside its own assumptions (unfavourable)
+
+Same 10,000 randomized trials as sections 5 and 9.6. Harm: tight reach with blade pause 31.3%, tight reach (stop and lock) 29.4%, current filter 28.9%. Paired on the same trials, blade pause harmed 238 trials that the current filter did not (5 the other way), and 191 that tight reach without pause did not (5 the other way).
+
+Those paired trials all break at least one assumption. But the failure classification finds a worse problem. Of the 151 blade-pause harms classed as filter errors, 27 stay harmed when every broken assumption is put back inside the filter's limits, and **22 of them are still filter errors.** The stop-and-lock filters have none (section 9.6). `scripts/soft_mechanism.py` re-runs these 22 trials with the assumptions restored: blade pause harmed 22, stop and lock 0. In 13 the blade had restarted on its own before the harm; in the other 9 the mower drove again with the blade off and reached the child. Most are children who fall, crawl or stop and go (crawls 3, crossing 1, dart 4, falls 6, hidden_adult 2, stop_and_go 3, zigzag 3): the tracker loses or underestimates them, and a paused mower resumes on that estimate, where a locked mower waits for a person.
+
+**Verdict.** Blade pause removes the lock for every passing child and causes no harm in the run-at, sudden-turn and pass-then-turn tests. In its current form, though, it is **not safe enough to recommend**, even in simulation: it has filter errors inside its own assumptions that stop and lock does not. It stays a variant with an open defect. Fixing it needs, at least, a restart rule that does not rely on the tracker alone, for example requiring the full release conditions for any restart after a person was within reach.
 
 
 ## 11. Bypass attempts and failures in one table
@@ -883,10 +961,51 @@ Every row is either a test in `tests/` (pass or fail recorded in `results/pytest
 | Physical (child runs at the mower) | Crawling child in tall grass (camera only) | one-factor suite, `hidden_by|grass` | 500 runs | **FAILED: harm in 39.0%** (no filter 39.0%); stopped in 0% |
 | Physical (child runs at the mower) | Sensor sees nothing but reports healthy (one sensor) | one-factor suite, `total_failure|stuck healthy` | 500 runs | **FAILED: harm in 100.0%** (no filter 100.0%); stopped in 0% |
 | Physical (child runs at the mower) | Sensor data stops entirely | one-factor suite, `total_failure|after 0.5 s` | 500 runs | prevented: harm 0 of 500 (95% upper bound 0.76%); stopped in 100% |
+| Physical | Camera frozen while a child runs at the mower | frozen-sensor suite | 2,000 runs | prevented: harm 0 of 2000 (95% upper bound 0.19%) |
 | Adversarial search | Random search for the mildest conditions that cause harm | 600 conditions x 10 seeds | 6,000 runs | **FAILED** under 169 of 600 conditions; shrinking them toward the defaults found 1 harmful condition inside every assumption (a child chasing the mower; RESULTS section 6) |
 | Adversarial search | Random conditions inside every assumption | 3,000 conditions | 3,000 runs | **FAILED in 2** (a child chasing the mower; classified b_perception_told_too_late) |
 
 ## 12. Fixed-distance stops at 8, 9, 10 and 12 m, and the frozen sensor
 
-**Held-out results for the 9, 10 and 12 m fixed stops and the frozen sensor are not in this package yet** (the run was still in progress when it was built). The frozen-sensor check is covered by `tests/test_frozen_sensor.py`; section 2 has the fixed 3, 5 and 8 m stops.
+Same seeds as sections 9.4-9.5 (children passing at 3-12 m, 1.5 s blade) and as section 2 (main scenarios).
+
+| Controller | Harm, child runs at mower | Harm, sudden turn | Harm, passes then turns | Locked, children passing 3-12 m | Interrupted (locked or blade paused), passing | First intervention, nobody ever in danger |
+|---|---|---|---|---|---|---|
+| Fixed stop 8 m | 0.24% [0.14, 0.42] | 0.06% [0.02, 0.18] | 11.68% [10.82, 12.60] | 59.0% [57.9, 60.1] | 59.0% [57.9, 60.1] | 39.3% [38.2, 40.4] |
+| Fixed stop 9 m | 0 of 5,000 (upper bound 0.08%) | 0 of 5,000 (upper bound 0.08%) | 0 of 5,000 (upper bound 0.08%) | 69.0% [67.9, 70.0] | 69.0% [67.9, 70.0] | 49.3% [48.2, 50.4] |
+| Fixed stop 10 m | 0 of 5,000 (upper bound 0.08%) | 0 of 5,000 (upper bound 0.08%) | 0 of 5,000 (upper bound 0.08%) | 69.8% [68.8, 70.8] | 69.8% [68.8, 70.8] | 50.1% [49.0, 51.2] |
+| Fixed stop 12 m | 0 of 5,000 (upper bound 0.08%) | 0 of 5,000 (upper bound 0.08%) | 0 of 5,000 (upper bound 0.08%) | 69.9% [68.8, 70.9] | 69.9% [68.8, 70.9] | 50.2% [49.1, 51.3] |
+| Current filter (stop and lock) | 0 of 5,000 (upper bound 0.08%) | 0 of 5,000 (upper bound 0.08%) | 0 of 5,000 (upper bound 0.08%) | 69.2% [68.2, 70.3] | 69.2% [68.2, 70.3] | 49.6% [48.5, 50.7] |
+| Tight reach (stop and lock) | 0 of 5,000 (upper bound 0.08%) | 0 of 5,000 (upper bound 0.08%) | 0 of 5,000 (upper bound 0.08%) | 47.6% [46.6, 48.7] | 47.6% [46.6, 48.7] | 28.0% [27.0, 28.9] |
+| Current filter + blade pause | 0 of 5,000 (upper bound 0.08%) | 0 of 5,000 (upper bound 0.08%) | 0 of 5,000 (upper bound 0.08%) | 0.0% [0.0, 0.0] | 69.2% [68.2, 70.3] | 49.6% [48.5, 50.7] |
+| Tight reach + blade pause | 0 of 5,000 (upper bound 0.08%) | 0 of 5,000 (upper bound 0.08%) | 0 of 5,000 (upper bound 0.08%) | 0.0% [0.0, 0.0] | 47.6% [46.6, 48.7] | 28.0% [27.0, 28.9] |
+
+**What this shows (simulation).** On the default tests, a fixed stop at 9 m or more had no harm, the same as the filter, and stopped for children passing 3-12 m away about as often (69.8% at 10 m, 69.2% for the current filter). The tight-reach filter stops less (47.6%). The fixed 8 m stop stops less too (59.0%), but harmed 11.7% of children who pass and then turn at the mower.
+
+The one-factor sweep (section 4) was re-run for the fixed 9, 10 and 12 m stops on the same seeds. Settings where the 95% intervals of harm do not overlap:
+
+| Fixed stop | Settings | Filter has lower harm | Fixed stop has lower harm |
+|---|---|---|---|
+| 9 m | 142 | 13: blade_stop_s = 2.0, blade_stop_s = 3.0, blade_stop_s = 4.0, brake_factor = 0.25, child_speed = 5.0, child_speed = 6.0, child_speed = 7.0, clock_jitter_s = 0.1, latency_s = 0.5, miss_iid = 0.8, miss_iid = 0.9, miss_streak_enter = 0.2, miss_streak_enter = 0.4 | 0: - |
+| 10 m | 142 | 1: clock_jitter_s = 0.1 | 5: blade_stop_s = 2.0, blade_stop_s = 4.0, child_speed = 5.0, child_speed = 6.0, child_speed = 7.0 |
+| 12 m | 142 | 1: clock_jitter_s = 0.1 | 5: blade_stop_s = 2.0, blade_stop_s = 4.0, child_speed = 5.0, child_speed = 6.0, child_speed = 7.0 |
+
+So a fixed stop at 10 m or more is as protective as the current filter in this simulation, and more protective when the child is faster or the blade slower than the filter assumes: the filter trusts its assumptions, and a large fixed distance has spare margin. The filter's measured advantage is different: its distance follows the mower's stopping time, so with a faster blade it stops far less often (section 9.4), with no harm in the run-at, sudden-turn and pass-then-turn tests. A fixed distance does not change with the blade, and has to be found by testing: 9 m was not enough in 13 stress settings.
+
+**Frozen sensor** (the camera driver keeps re-sending its last frame; the gateway treats a frame stamp that stops advancing, or identical detections, for longer than 0.3 s as stale):
+
+| Case | Controller | Harm [95% CI] | Stopped | Stopped for stale/frozen data |
+|---|---|---|---|---|
+| Sensor frozen, nobody near | Current filter (stop and lock) | 0.00% [0.00, 0.19] | 100.0% [99.8, 100.0] | 100.0% [99.8, 100.0] |
+| Sensor frozen, nobody near | Predictive CBF (2 sensors) | 0.00% [0.00, 0.19] | 100.0% [99.8, 100.0] | 100.0% [99.8, 100.0] |
+| Sensor frozen, nobody near | Tight reach (stop and lock) | 0.00% [0.00, 0.19] | 100.0% [99.8, 100.0] | 100.0% [99.8, 100.0] |
+| Sensor frozen, nobody near | Tight reach + blade pause | 0.00% [0.00, 0.19] | 100.0% [99.8, 100.0] | 100.0% [99.8, 100.0] |
+| Sensor frozen while a child runs at the mower | Current filter (stop and lock) | 0.00% [0.00, 0.19] | 100.0% [99.8, 100.0] | 100.0% [99.7, 100.0] |
+| Sensor frozen while a child runs at the mower | Predictive CBF (2 sensors) | 0.00% [0.00, 0.19] | 100.0% [99.8, 100.0] | 100.0% [99.7, 100.0] |
+| Sensor frozen while a child runs at the mower | Tight reach (stop and lock) | 0.00% [0.00, 0.19] | 100.0% [99.8, 100.0] | 100.0% [99.8, 100.0] |
+| Sensor frozen while a child runs at the mower | Tight reach + blade pause | 0.00% [0.00, 0.19] | 100.0% [99.8, 100.0] | 100.0% [99.8, 100.0] |
+| Sensor frozen just before a sudden turn | Current filter (stop and lock) | 0.00% [0.00, 0.19] | 100.0% [99.8, 100.0] | 43.5% [41.3, 45.6] |
+| Sensor frozen just before a sudden turn | Predictive CBF (2 sensors) | 0.00% [0.00, 0.19] | 100.0% [99.8, 100.0] | 43.5% [41.3, 45.6] |
+| Sensor frozen just before a sudden turn | Tight reach (stop and lock) | 0.00% [0.00, 0.19] | 100.0% [99.8, 100.0] | 59.7% [57.5, 61.8] |
+| Sensor frozen just before a sudden turn | Tight reach + blade pause | 0.00% [0.00, 0.19] | 100.0% [99.8, 100.0] | 100.0% [99.8, 100.0] |
 

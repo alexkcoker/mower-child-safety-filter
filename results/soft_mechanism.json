@@ -1,0 +1,216 @@
+{
+ "n": 22,
+ "harm_blade_pause": 22,
+ "harm_stop_and_lock": 0,
+ "restarted_before_harm": 13,
+ "no_restart": 9,
+ "scenarios": {
+  "falls": 6,
+  "stop_and_go": 3,
+  "dart": 4,
+  "crawls": 3,
+  "zigzag": 3,
+  "crossing": 1,
+  "hidden_adult": 2
+ },
+ "cases": [
+  {
+   "idx": 489,
+   "seed": 15000489,
+   "scenario": "falls",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": true,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 615,
+   "seed": 15000615,
+   "scenario": "stop_and_go",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": true,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 1243,
+   "seed": 15001243,
+   "scenario": "stop_and_go",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": true,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 1356,
+   "seed": 15001356,
+   "scenario": "dart",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": true,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 1418,
+   "seed": 15001418,
+   "scenario": "crawls",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": false,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 1540,
+   "seed": 15001540,
+   "scenario": "dart",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": true,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 1751,
+   "seed": 15001751,
+   "scenario": "falls",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": true,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 1835,
+   "seed": 15001835,
+   "scenario": "falls",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": true,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 1918,
+   "seed": 15001918,
+   "scenario": "falls",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": false,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 2391,
+   "seed": 15002391,
+   "scenario": "falls",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": true,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 3093,
+   "seed": 15003093,
+   "scenario": "zigzag",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": false,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 3207,
+   "seed": 15003207,
+   "scenario": "falls",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": false,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 3327,
+   "seed": 15003327,
+   "scenario": "zigzag",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": true,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 3523,
+   "seed": 15003523,
+   "scenario": "crossing",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": false,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 3984,
+   "seed": 15003984,
+   "scenario": "dart",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": true,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 4709,
+   "seed": 15004709,
+   "scenario": "hidden_adult",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": false,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 5338,
+   "seed": 15005338,
+   "scenario": "crawls",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": false,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 6005,
+   "seed": 15006005,
+   "scenario": "dart",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": false,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 7562,
+   "seed": 15007562,
+   "scenario": "crawls",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": true,
+   "harm_kind": "adult"
+  },
+  {
+   "idx": 8038,
+   "seed": 15008038,
+   "scenario": "hidden_adult",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": false,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 9565,
+   "seed": 15009565,
+   "scenario": "zigzag",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": true,
+   "harm_kind": "child"
+  },
+  {
+   "idx": 9982,
+   "seed": 15009982,
+   "scenario": "stop_and_go",
+   "harm_blade_pause": true,
+   "harm_stop_and_lock": false,
+   "blade_restarted_before_harm": true,
+   "harm_kind": "child"
+  }
+ ]
+}

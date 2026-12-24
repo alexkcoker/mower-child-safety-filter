@@ -175,6 +175,8 @@ The filter only runs on fresh data. Before every decision the gateway checks eac
 
 It locks (`STOP_PERSON_CLOSE`) when a tracked person is within 2.0 m of the mower body. Every fault that locks in the default mode still locks. The default mode has no automatic restart. This mode has one, so it is a separate variant. Results: RESULTS section 10.
 
+**Open defect (simulation).** In the randomized test this mode has 22 filter errors that remain with every assumption restored; stop and lock has none on the same trials. The cause is steps 2 and 3: after a pause the mower drives again, and may restart its blade, on the tracker's estimate of where people are. A child who falls, crawls or stops can be lost or underestimated (RESULTS 10.4). A locked mower waits for a person instead.
+
 ## 6c. Replay (`replay.py`)
 
 `RecordingGateway` wraps a gateway and writes every input (readings, commands, human confirmations, the mower state) and every tick's decision as JSON Lines. `mowersafe replay <log>` rebuilds a gateway from the log header, feeds the inputs in order to a stand-in hardware object that reports the recorded mower state, and checks each decision and actuator command against the record. Format: [LOG_FORMAT.md](LOG_FORMAT.md).

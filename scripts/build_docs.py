@@ -134,7 +134,7 @@ def main():
 
         def sub(m):
             try:
-                return str(eval(m.group(1), {"__builtins__": {"len": len, "round": round, "sum": sum, "max": max, "min": min}}, ns))
+                return str(eval(m.group(1), {"__builtins__": {"len": len, "round": round, "sum": sum, "max": max, "min": min, "sorted": sorted}}, ns))
             except Exception as e:
                 raise SystemExit(f"{fn}: cannot fill {{{{{m.group(1).strip()}}}}}: {e!r}")
         out = re.sub(r"\{\{(.+?)\}\}", sub, src, flags=re.S)

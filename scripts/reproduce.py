@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 SAMPLE = os.path.join(ROOT, "results", "row_sample.json.gz")
-SUITES = ("main", "range", "day4", "sensor2", "ofat", "combined", "improve", "nuisance", "tight", "soft")
+SUITES = ("main", "range", "day4", "sensor2", "ofat", "combined", "improve", "nuisance", "tight", "soft", "extra")
 VOLATILE = {"filter_ms"}                              # wall-clock timings: machine dependent
 LABEL_KEYS = ("suite", "scenario", "controller", "value", "factor", "case", "idx")
 PER_SUITE = 120
@@ -53,7 +53,7 @@ def _jobs_for(suite):
     from mowersafe.experiments import suites as S
     f = {"main": S.main_jobs, "range": S.range_jobs, "day4": S.day4_jobs, "sensor2": S.sensor2_jobs,
          "ofat": S.ofat_jobs, "combined": S.combined_jobs, "improve": S.improve_jobs,
-         "nuisance": S.nuisance_jobs, "tight": S.tight_jobs, "soft": S.soft_jobs}[suite]
+         "nuisance": S.nuisance_jobs, "tight": S.tight_jobs, "soft": S.soft_jobs, "extra": S.extra_jobs}[suite]
     return f()
 
 
@@ -149,13 +149,39 @@ def compare_summary(a_path, b_path):
     return diffs
 
 
+def compare_demo(out_dir, ref=os.path.join(ROOT, "docs", "media", "demo_manifest.json")):
+    """Demo videos: the simulation trace of every clip must match exactly, and
+    sampled frames (64x36 grey levels) within 4 grey levels on average
+    (fonts and encoders differ slightly between machines)."""
+    a = json.load(open(ref))
+    b = json.load(open(os.path.join(out_dir, "demo_manifest.json")))
+    bad = 0
+    for name, ra in a.items():
+        rb = b.get(name)
+        if rb is None:
+            print(f"  {name}: not rendered")
+            bad += 1
+            continue
+        same_trace = ra["trace_sha256"] == rb["trace_sha256"] and ra["frames"] == rb["frames"]
+        diffs = [sum(abs(x - y) for x, y in zip(fa, fb)) / len(fa) for fa, fb in zip(ra["samples"], rb["samples"])]
+        worst = max(diffs) if diffs else 0.0
+        ok = same_trace and worst <= 4.0
+        bad += not ok
+        print(f"  {name}: trace {'identical' if same_trace else 'DIFFERENT'}, {ra['frames']} frames, "
+              f"frame samples differ by at most {worst:.2f} grey levels -> {'OK' if ok else 'MISMATCH'}")
+    return 0 if not bad else 1
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", action="store_true")
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--make-sample", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--demo", default="", help="compare demo_output/demo_manifest.json with docs/media")
     a = ap.parse_args()
+    if a.demo:
+        return compare_demo(a.demo)
     if a.make_sample:
         return make_sample()
     if a.sample:

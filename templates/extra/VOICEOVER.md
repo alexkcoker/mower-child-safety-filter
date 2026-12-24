@@ -1,6 +1,6 @@
 # Demo voiceover script (about 70 s)
 
-The video (`demo.mp4`) has burned-in captions. This script is for an optional spoken track. Timings are approximate, and the numbers are the ones shown in the video.
+The overview video (`docs/media/overview.mp4`) has burned-in captions. This script is for an optional spoken track. Timings are approximate, and the numbers are the ones shown in the video.
 
 | Time | Picture | Voiceover |
 |---|---|---|

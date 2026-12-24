@@ -149,6 +149,31 @@ The filter limits are a frozen dataclass behind a read-only property. A hash che
 
 The watchdog is separate from the gateway and holds the relay capability, an independent actuator path. If the gateway's heartbeat is more than 0.2 s late (gateway crash or freeze), it cuts the blade and brakes, and stays latched until a verified human release. On a real mower this must be **independent hardware**: a separate microcontroller or a hardware timer that drives a relay in the blade and wheel power path, with a physical stop button wired into the same relay. A software watchdog in the gateway's own process would die with it. OpenMower already follows this pattern: its emergency logic runs on a separate STM32 with a 1 s heartbeat timeout.
 
+**Physical stop button (real hardware, described, not built).** A latching mushroom-head button wired in series with the same relay coil, so pressing it cuts blade and drive power with no software in the path. Resetting it does not restart anything: the gateway still boots or stays locked until a person releases it at the console. In the simulation the button is the relay trip (`relay_trip`), shown in the "reliable stop" demo clip.
+
+## 6a. Sensor health (`gateway.py`)
+
+The filter only runs on fresh data. Before every decision the gateway checks each sensor:
+
+* **Missing or stale:** no frame delivered for more than {{ S["params"]["stale_after"] }} s, so stop and lock (`STOP_SENSOR_MISSING_OR_STALE`).
+* **Frozen:** the device's frame stamp has not advanced, or the same non-empty detections have been repeated, for more than {{ S["params"]["stale_after"] }} s. This counts as stale. A frozen driver that keeps re-sending its last frame would otherwise look healthy. Empty frames ("nobody seen") may repeat; only the stamp check applies to them. Tests: `tests/test_frozen_sensor.py`. Held-out results: RESULTS section 12.
+* **Noisy or missing detections:** handled inside the filter by the noise margin and by tracks that coast, with growing uncertainty, when a person is not seen. Results: RESULTS sections 3-4.
+* **Reports healthy but sees nothing:** software cannot detect this with one sensor. A second sensor of a different type (radar) covers part of it (RESULTS section 3). Failures that blind both sensors remain.
+
+## 6b. Blade pause mode (variant: `pcbf_soft`, `pcbf_tight_soft`)
+
+`MowerGateway(soft_cut=True)`. When no blade-on command is safe, the gateway cuts the blade and brakes instead of stopping and locking. While paused it:
+
+1. brakes until the blade-stopped signal confirms the blade has stopped (it never relies on the assumed spin-down time);
+2. then drives only where the move would be safe even with the blade spinning (the decision uses the blade-on stopping horizon);
+3. restarts the blade automatically after the filter has allowed blade-on commands continuously for {{ S["params"]["restart_hold_s"] }} s.
+
+It locks (`STOP_PERSON_CLOSE`) when a tracked person is within {{ S["params"]["lock_dist"] }} m of the mower body. Every fault that locks in the default mode still locks. The default mode has no automatic restart. This mode has one, so it is a separate variant. Results: RESULTS section 10.
+
+## 6c. Replay (`replay.py`)
+
+`RecordingGateway` wraps a gateway and writes every input (readings, commands, human confirmations, the mower state) and every tick's decision as JSON Lines. `mowersafe replay <log>` rebuilds a gateway from the log header, feeds the inputs in order to a stand-in hardware object that reports the recorded mower state, and checks each decision and actuator command against the record. Format: [LOG_FORMAT.md](LOG_FORMAT.md).
+
 ## 7. Records (`records.py`)
 
 Every tick the gateway logs: run seed, time, tracked person estimates (position, age), per-sensor status and reading age, mower pose and speed, blade state, handoff state, requested command, H, allowed command and reason code. Command decisions and stop events are logged as events. Ground truth (true positions, behaviours, harm) goes to a separate file written by the simulator. The gateway never holds a reference to it, and a test checks that truth fields never appear in the gateway log. Replaying a seed reproduces the gateway log and the ground-truth file byte for byte (`tests/test_gateway.py::test_replay_from_seed_gives_identical_log`). All data is synthetic.

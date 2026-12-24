@@ -28,13 +28,14 @@ from .records import AlertChannel, MemorySink, RecordLog
 FORMAT, VERSION = "mowersafe-log", 1
 
 
-def _r(x, n=6):
+def _r(x):
+    """Floats are written at full precision (JSON round-trips them exactly);
+    NaN and infinity as strings."""
     if isinstance(x, float):
         if math.isnan(x):
             return "nan"
         if math.isinf(x):
             return "inf" if x > 0 else "-inf"
-        return round(x, n)
     return x
 
 

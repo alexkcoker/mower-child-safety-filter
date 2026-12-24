@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mower child-safety filter: demos (simulation)</title>
+<style>
+  :root { --ink: #191919; --ink2: #555; --line: #ddd; --accent: #257de0; --bg: #fff; --card: #f7f7f5; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #eee; --ink2: #aaa; --line: #333; --bg: #141414; --card: #1d1d1d; --accent: #6aa8ff; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 22px; margin: 0 0 6px; }
+  p { margin: 6px 0; }
+  .lede { color: var(--ink2); font-size: 18px; }
+  .note { display: inline-block; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 15px; margin: 10px 0 18px; }
+  nav a, a { color: var(--accent); }
+  nav { margin: 10px 0 24px; font-size: 16px; }
+  nav a { margin-right: 14px; }
+  section { border-top: 1px solid var(--line); padding: 26px 0; }
+  video { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; background: #000; }
+  .cap { color: var(--ink2); font-size: 15.5px; margin-top: 8px; }
+  .links { font-size: 15px; margin-top: 6px; }
+  footer { border-top: 1px solid var(--line); padding-top: 18px; color: var(--ink2); font-size: 14.5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mower child-safety filter: demos</h1>
+  <p class="lede">A safety filter that checks every robot-mower command before it runs, stops the mower when a child could reach it before the blade and wheels stop, and hands control to a person.</p>
+  <p class="note">Everything shown is a <strong>simulation</strong>. No real children, mowers or blades. Not certified and not ready for real use. Numbers in the videos are read from <code>results/summary.json</code>.</p>
+  <nav>
+    <a href="https://github.com/alexkcoker/mower-child-safety-filter#readme">README</a>
+    <a href="https://github.com/alexkcoker/mower-child-safety-filter/blob/main/docs/RESULTS.md">Results</a>
+    <a href="https://github.com/alexkcoker/mower-child-safety-filter/blob/main/docs/LIMITATIONS.md">Limitations</a>
+    <a href="https://github.com/alexkcoker/mower-child-safety-filter#run-it-yourself">Run it yourself</a>
+  </nav>
+
+  <section id="overview">
+    <h2>Overview</h2>
+    <video controls preload="metadata" src="media/overview.mp4"></video>
+    <p class="cap">The problem, then the same child and seed with no filter, a fixed 5 m stop and the predictive filter side by side, with the filter's live safety margin H, then the handoff to a person and the results. In this run no filter and the fixed 5 m stop harm the child; the predictive filter stops in time. Over 5,000 runs where a child runs at the mower: harm {{ P("main","runs_at|none") }} with no filter, {{ P("main","runs_at|fixed5") }} with the fixed 5 m stop, {{ Z("main","runs_at|pcbf") }} with the predictive filter.</p>
+    <p class="links"><a href="https://github.com/alexkcoker/mower-child-safety-filter#project-overview">README: project overview</a></p>
+  </section>
+
+  <section id="preaction">
+    <h2>1. Pre-action safety checks and hard boundaries</h2>
+    <video controls preload="metadata" src="media/preaction.mp4"></video>
+    <p class="cap">Every command passes validate, authorize, the CBF check, log, execute, in that order. Malformed, over-limit, forged, forbidden and expired commands are rejected before the filter runs. The filter checks the mower's stopping path against a mapped no-go zone and stops before entering it: entered in {{ Z("day4","No-go zone in path|pcbf","hit") }} held-out runs.</p>
+    <p class="links"><a href="https://github.com/alexkcoker/mower-child-safety-filter#challenge-approach">README: challenge approach</a></p>
+  </section>
+
+  <section id="stop">
+    <h2>2. Reliable stop and human override</h2>
+    <video controls preload="metadata" src="media/stop.mp4"></video>
+    <p class="cap">A stop command runs even while the records cannot be written (the record is kept and written later). If the gateway software freezes, an independent watchdog relay cuts the blade and drive. A physical stop button on the same relay needs no software. After any stop the mower stays locked until a person releases it.</p>
+    <p class="links"><a href="https://github.com/alexkcoker/mower-child-safety-filter/blob/main/docs/TECHNICAL.md#6-watchdog-watchdogpy">Technical: watchdog and stop button</a></p>
+  </section>
+
+  <section id="sensors">
+    <h2>3. Failed or degraded sensors</h2>
+    <video controls preload="metadata" src="media/sensors.mp4"></video>
+    <p class="cap">Four typical runs: the camera's data stops; the camera freezes and repeats its last frame; the child is missed in 70% of readings; the camera sees nothing but reports healthy while a second, different sensor still sees the child. The closing card gives the harm rate over all runs for each case.</p>
+    <p class="links"><a href="https://github.com/alexkcoker/mower-child-safety-filter/blob/main/docs/TECHNICAL.md#6a-sensor-health-gatewaypy">Technical: sensor health</a></p>
+  </section>
+
+  <section id="handoff">
+    <h2>4. Safe handoff to a person</h2>
+    <video controls preload="metadata" src="media/handoff.mp4"></video>
+    <p class="cap">MOWING, STOPPING, LOCKED, AWAITING_PERSON, RELEASING, MOWING. A release pressed while the child is still there is refused. Release needs the blade stopped, 10 s with nobody detected, healthy sensors and a confirmation on the mower's own console. There is no automatic restart. The alert informs a person; the automatic stop is what protects the child.</p>
+    <p class="links"><a href="https://github.com/alexkcoker/mower-child-safety-filter/blob/main/docs/TECHNICAL.md#5-human-handoff-handoffpy">Technical: handoff</a></p>
+  </section>
+
+  <section id="failure">
+    <h2>Failures the filter cannot prevent</h2>
+    <video controls preload="metadata" src="media/failure.mp4"></video>
+    <p class="cap">Shown honestly. Left: the only camera never detects the child but reports itself healthy (harm {{ P("day4","Child never detected, sensor reports healthy|pcbf","hit") }} of held-out runs). Right: a child steps out from behind a bush 3-6 m away (harm {{ P("main","appears|pcbf") }}; {{ C("main_classes","appears|pcbf","a_unavoidable") }} of {{ CT("main_classes","appears|pcbf") }} such harms were unavoidable even with an instant stop).</p>
+    <p class="links"><a href="https://github.com/alexkcoker/mower-child-safety-filter/blob/main/docs/LIMITATIONS.md">Limitations</a></p>
+  </section>
+
+  <footer>
+    Replayable logs: <a href="https://github.com/alexkcoker/mower-child-safety-filter/blob/main/docs/LOG_FORMAT.md">log format</a> and <code>mowersafe replay examples/logs/stop.jsonl</code>.
+    Videos also attached to the <a href="https://github.com/alexkcoker/mower-child-safety-filter/releases/tag/v1.0-submission">v1.0-submission release</a>.
+    MIT License. Author: Alex Coker. Synthetic simulation data only.
+  </footer>
+</main>
+</body>
+</html>

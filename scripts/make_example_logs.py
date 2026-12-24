@@ -27,15 +27,18 @@ def short(cfg, s):
 
 
 def near_miss():
-    """First seed (from 0) where the predictive CBF changes commands to avoid a
-    child and never has to stop."""
-    for seed in range(400):
-        cfg = short(cfg_for("pcbf", scenario="crossing"), 12.0)
+    """A child passes 7 m away; the blade pause variant pauses the blade and
+    restarts it without stopping or locking (no harm)."""
+    from mowersafe.experiments.suites import _blade
+    cfg = short(cfg_for("pcbf_tight_soft", scenario="passes", pass_offset=(7, 7), child_speed=(3.0, 3.0),
+                        **_blade(1.5)), 14.0)
+    for seed in range(1000, 1100):
         r = run_trial(cfg, seed)
-        if r.modified_steps > 0 and not r.stopped and not r.harm:
+        if r.n_cuts and r.n_restarts and not r.stopped and not r.harm:
             run_trial(cfg, seed, input_log=os.path.join(OUT, "near_miss.jsonl"),
-                      input_log_description=f"Near miss (simulation, scenario crossing, seed {seed}): the filter "
-                      "slows or steers the mower around a child crossing its path and never stops.")
+                      input_log_description=f"Near miss (simulation, blade pause variant, seed {seed}): a child "
+                      "passes 7 m away; the blade is paused, the mower brakes, and the blade restarts once "
+                      "the child has passed. No stop, no lock, no harm.")
             return seed
     raise RuntimeError("no near-miss seed found")
 

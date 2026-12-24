@@ -221,3 +221,54 @@ No harm occurred for either filter in any of these tests, at any blade time: {{ 
 * **The biggest lever is the blade.** With a 0.5 s blade brake, unneeded stops fall to {{ P("nuis","grid|passes|pcbf_tight|0.5|all","unneeded") }} (section 9.4). Steering or slowing cannot replace it: while the blade spins down, the mower's own motion barely changes who can reach it. In {{ S["nuis"]["grid|passes|pcbf_tight|1.5|all"]["kept_going_after_steering"] }} of {{ S["nuis"]["grid|passes|pcbf_tight|1.5|all"]["n"] }} passing trials (1.5 s blade), the new filter steered or slowed and then kept mowing without a stop.
 
 **Verdict against the target.** "Near-zero unneeded stops with no increase in harm in the run-at and sudden-turn tests" is met, in simulation, only with a 0.5 s blade. With the default 1.5 s blade, unneeded stops for children passing 5-7 m away remain high. Harm did not increase in any run-at, dart or pass-then-turn test. It did increase slightly in the randomized test with broken assumptions (section 9.6). The cause is the 0.15 s sensor latency and a guaranteed velocity error of {{ F(S["velocity_window"]["0.45"]["e_v"]) }} m/s, not the filter's logic. No safety limit was loosened to change this.
+
+## 10. Blade pause: lock only when a child is actually close (variant)
+
+**Idea (from the project owner, 2026-12-23).** The blade must stop if a child could come too close, but the mower does not need to stop and wait for a person every time. When no blade-on command is safe, the gateway **pauses the blade** instead of stopping and locking:
+
+* It cuts the blade and brakes at the same tick the stop-and-lock filter would have stopped, with the same commands, so the first moment is physically identical (test `test_first_pause_is_at_the_same_tick_as_the_stop_it_replaces`).
+* It drives again only after the blade-stopped signal confirms the blade has stopped, and only where the move would be safe **even with the blade spinning** (the full blade-on stopping horizon). A paused mower is never less cautious than a mowing one.
+* The blade restarts automatically only after the filter has allowed blade-on commands for {{ S["params"]["restart_hold_s"] }} s without a break.
+* It **locks** (needs a person) when a person is estimated within {{ S["params"]["lock_dist"] }} m of the mower body, and for every fault that locks today (missing, stale or frozen data, timeouts, no-go zones, watchdog, stop commands).
+
+This conflicts with "no automatic restart" in the handoff design, so it is reported as a **variant**. The headline filter stays stop-and-lock. It was developed on development seeds within a 2-hour budget. On those seeds two weaker versions were rejected because they added harm when assumptions were broken: driving while the blade spins down, and driving under the blade-off check only. The version above is the one reported here.
+
+### 10.1 Children passing at 3-12 m (held-out seeds, same seeds as section 9.4)
+
+{{ TABLE("soft_grid") if "soft" in S else "(not run)" }}
+
+Locked or paused, by passing distance, 1.5 s blade:
+
+{{ TABLE("soft_offset") if "soft" in S else "" }}
+
+### 10.2 Harm in the tests where a child comes at the mower
+
+{{ TABLE("soft_harm") if "soft" in S else "" }}
+
+Paired on the same seeds across sections 9.4, 9.5 and this one: the current filter with blade pause harmed {{ S["soft"]["paired_nuis"]["pcbf_soft"]["newly_harmed"] if "soft" in S else "" }} trials that stop-and-lock did not, and {{ S["soft"]["paired_nuis"]["pcbf_soft"]["newly_safe"] if "soft" in S else "" }} the other way round. For the tight-reach filter with blade pause the numbers are {{ S["soft"]["paired_nuis"]["pcbf_tight_soft"]["newly_harmed"] if "soft" in S else "" }} and {{ S["soft"]["paired_nuis"]["pcbf_tight_soft"]["newly_safe"] if "soft" in S else "" }}.
+
+### 10.3 Main, gateway and combined suites (tight reach + blade pause, same seeds as sections 2, 3 and 5)
+
+{{ TABLE("soft_main") if "soft" in S else "" }}
+
+{{ TABLE("soft_day4") if "soft" in S else "" }}
+
+{{ SOFT_COMBINED_TEXT }}
+
+## 11. Bypass attempts and failures in one table
+
+Every row is either a test in `tests/` (pass or fail recorded in `results/pytest.xml`) or a suite result over held-out seeds. "Prevented" means no harm and no unsafe motion. "FAILED" means harm occurred: these rows are kept on purpose. Failing safe (stopping when it was not needed) is shown by the stop rate.
+
+{{ TABLE("bypass") }}
+
+## 12. Fixed-distance stops at 8, 9, 10 and 12 m, and the frozen sensor
+
+Same seeds as sections 9.4-9.5 (children passing at 3-12 m, 1.5 s blade) and as section 2 (main scenarios).
+
+{{ TABLE("fixed_vs_filter") if "extra" in S else "(not run)" }}
+
+{{ FIXED_TEXT }}
+
+**Frozen sensor** (the camera driver keeps re-sending its last frame; the gateway treats a frame stamp that stops advancing, or identical detections, for longer than {{ S["params"]["stale_after"] }} s as stale):
+
+{{ TABLE("frozen") if "extra" in S else "" }}

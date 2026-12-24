@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Fill docs/templates/*.md with numbers from results/summary.json and the
-generated tables, writing submission/*.md (and README.md). A placeholder
+"""Fill templates/ (*.md, *.html) with numbers from results/summary.json and
+the generated tables, writing docs/ (and README.md, READY_TO_SUBMIT.md at the root). A placeholder
 that refers to a missing number raises an error: no number is typed by hand.
 
     python3 scripts/build_docs.py [--dir results]
@@ -33,6 +33,20 @@ def main():
         if e["n"] == 0:
             raise KeyError(f"empty {section} {key} {metric}")
         return f"{100*e['p']:.{d}f}% (95% CI {100*e['lo']:.{d}f}-{100*e['hi']:.{d}f}%, n = {e['n']})"
+
+    def Z(section, key, metric="harm", d=1):
+        """A rate with its trial count; a zero count shows the 95% upper bound."""
+        e = get(section, key, metric)
+        if e["n"] == 0:
+            raise KeyError(f"empty {section} {key} {metric}")
+        if e["k"] == 0:
+            return f"0 of {e['n']:,} (95% upper bound {100*e['hi']:.2f}%)"
+        return f"{100*e['p']:.{d}f}% of {e['n']:,} (95% CI {100*e['lo']:.{d}f}-{100*e['hi']:.{d}f}%)"
+
+    def RATE(e, d=1):
+        if e["k"] == 0:
+            return f"0 of {e['n']:,} (95% upper bound {100*e['hi']:.2f}%)"
+        return f"{100*e['p']:.{d}f}% of {e['n']:,}"
 
     def P(section, key, metric="harm", d=1):
         return f"{100*get(section, key, metric)['p']:.{d}f}%"
@@ -98,11 +112,14 @@ def main():
             out.append(" None of them is a filter error inside the filter's assumptions.")
         return "\n".join(out)
 
-    ns = dict(PERSIST=PERSIST, TESTS=TESTS, R=R, P=P, UB=UB, N=N, K=K, C=C, CT=CT, F=F, TABLE=TABLE, META=META, S=S)
-    tdir = os.path.join(ROOT, "docs", "templates")
-    for fn in sorted(os.listdir(tdir)):
-        if not fn.endswith(".md"):
-            continue
+    ns = dict(PERSIST=PERSIST, TESTS=TESTS, Z=Z, RATE=RATE, R=R, P=P, UB=UB, N=N, K=K, C=C, CT=CT, F=F, TABLE=TABLE, META=META, S=S)
+    tdir = os.path.join(ROOT, "templates")
+    files = []
+    for dp, _, fns in os.walk(tdir):
+        for f in fns:
+            if f.endswith((".md", ".html")):
+                files.append(os.path.relpath(os.path.join(dp, f), tdir))
+    for fn in sorted(files):
         src = open(os.path.join(tdir, fn)).read()
 
         def sub(m):
@@ -111,9 +128,8 @@ def main():
             except Exception as e:
                 raise SystemExit(f"{fn}: cannot fill {{{{{m.group(1).strip()}}}}}: {e!r}")
         out = re.sub(r"\{\{(.+?)\}\}", sub, src, flags=re.S)
-        dest = os.path.join(ROOT, "README.md") if fn == "README.md" else (
-            os.path.join(ROOT, "submission", "demo", "VOICEOVER.md") if fn == "VOICEOVER.md" else
-            os.path.join(ROOT, "submission", fn))
+        dest = os.path.join(ROOT, fn) if fn in ("README.md", "READY_TO_SUBMIT.md") else os.path.join(ROOT, "docs", fn)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
         with open(dest, "w") as f:
             f.write(out)
         print("wrote", os.path.relpath(dest, ROOT))

@@ -4,7 +4,7 @@
     python3 scripts/run_all.py            # full run (~40-60 min on 16 cores)
     python3 scripts/run_all.py --quick    # small n, about 2.5 min, writes results_quick/
 
-All numbers quoted in submission/ come from files this script writes.
+All numbers quoted in README.md and docs/ come from files this script writes.
 """
 import os
 

@@ -44,14 +44,14 @@ Tests try each rule, including direct actuator calls and self-generated approval
 * Release requires the blade stopped, 10 s with nobody detected, and a person's confirmation. There is never an automatic restart.
 
 ### Failure tests (simulation; 95% Wilson intervals)
-* **Missed person** (sensor stuck but reports healthy): harm 100.0% (95% CI 99.9-100.0%, n = 5000) with one sensor, 50.8% (95% CI 49.5-52.2%, n = 5000) with two. This is the main known failure.
-* **Missed in 90% of readings:** 10.0% (95% CI 9.2-10.8%, n = 5000).
-* **Sensor data missing (2 s dropout):** harm 0.0% (95% CI 0.0-0.1%, n = 5000); stopped and locked 100.0% (95% CI 99.9-100.0%, n = 5000).
-* **Unsafe action** (the planner keeps driving toward a child who runs at the mower): harm 0.0% (95% CI 0.0-0.1%, n = 5000), against 100.0% (95% CI 99.9-100.0%, n = 5000) with no filter.
+* **Missed person** (sensor stuck but reports healthy): harm {{ R("day4","Child never detected, sensor reports healthy|pcbf","hit") }} with one sensor, {{ R("day4","Child never detected, sensor reports healthy|pcbf2","hit") }} with two. This is the main known failure.
+* **Missed in 90% of readings:** {{ R("day4","Child missed in 90% of readings|pcbf","hit") }}.
+* **Sensor data missing (2 s dropout):** harm {{ R("day4","Sensor data missing (2 s dropout)|pcbf","hit") }}; stopped and locked {{ R("day4","Sensor data missing (2 s dropout)|pcbf","stopped") }}.
+* **Unsafe action** (the planner keeps driving toward a child who runs at the mower): harm {{ R("main","runs_at|pcbf") }}, against {{ R("main","runs_at|none") }} with no filter.
 * **Someone who looks away** (the person is not watching; the alert goes undelivered; nobody responds): the stop does not depend on the person. Tests show an undelivered alert is retried, and with no response the mower stays locked for 10 simulated minutes.
-* **Child first seen 3-6 m away:** 87.9% (95% CI 86.9-88.7%, n = 5000). Most of these are physically unavoidable.
-* **Safe action should still proceed:** mowing an open field: stopped 0.0% (95% CI 0.0-0.1%, n = 5000). Mowing past a no-go zone: stopped 0.0% (95% CI 0.0-0.1%, n = 5000). A child passing 2.5-8 m away: unneeded stops 100.0% (95% CI 99.9-100.0%, n = 5000) (unfavourable). The tight-reach variant (RESULTS §9) brings stops for children passing 3-12 m away who were never in danger to 28.0% with the 1.5 s blade and 0.6% with a 0.5 s blade.
-* **Gateway attacks:** 20,000 malformed or forged commands (two runs), 0 accepted, none caused motion; gateway crash and freeze trip the watchdog; logging failure blocks motion but never delays a stop.
+* **Child first seen 3-6 m away:** {{ R("main","appears|pcbf") }}. Most of these are physically unavoidable.
+* **Safe action should still proceed:** mowing an open field: stopped {{ R("day4","Safe mowing: open field|pcbf","stopped") }}. Mowing past a no-go zone: stopped {{ R("day4","Safe mowing: past a no-go zone|pcbf","stopped") }}. A child passing 2.5-8 m away: unneeded stops {{ R("main","passes|pcbf","unneeded") }} (unfavourable). The tight-reach variant (RESULTS §9) brings stops for children passing 3-12 m away who were never in danger to {{ P("nuis","grid|passes|pcbf_tight|1.5|all","unneeded") }} with the 1.5 s blade and {{ P("nuis","grid|passes|pcbf_tight|0.5|all","unneeded") }} with a 0.5 s blade.
+* **Gateway attacks:** {{ TESTS("fuzz_commands") }} malformed or forged commands (two runs), {{ TESTS("fuzz_accepted") }} accepted, none caused motion; gateway crash and freeze trip the watchdog; logging failure blocks motion but never delays a stop.
 
 ### Reproducible
-**Built and tested:** `python3 scripts/quickcheck.py` (about 2.5 minutes) and `python3 scripts/run_all.py` (full) regenerate every number. Versions are pinned, and every trial is seeded.
+**Built and tested:** `mowersafe check` and `mowersafe reproduce` (full) regenerate every number. Versions are pinned, and every trial is seeded.

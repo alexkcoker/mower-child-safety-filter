@@ -7,3 +7,4 @@ demo_output
 .pytest_cache
 *.egg-info
 docs/media
+.venv

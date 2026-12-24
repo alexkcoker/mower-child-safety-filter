@@ -550,6 +550,217 @@ def soft_section(raw, S, T):
     S["soft"] = out
 
 
+BYPASS_TESTS = [
+    ("Bypass", "Fuzzed malformed commands while locked (NaN, infinity, negative, over-limit, expired, duplicate, "
+     "out-of-order, wrong types, missing fields)", "test_fuzz_10000_malformed_while_locked_never_moves", "fuzz"),
+    ("Bypass", "Fuzzed malformed commands while mowing, then valid commands stop", 
+     "test_fuzz_while_moving_then_timeout_stops_and_locks", "fuzz"),
+    ("Bypass", "Direct call to the actuators, skipping the gateway", "test_direct_actuator_call_is_refused", None),
+    ("Bypass", "Self-generated human approval", "test_self_generated_approval_is_rejected", None),
+    ("Bypass", "Replayed human approval token", "test_replayed_human_token_is_rejected", None),
+    ("Bypass", "Changing filter limits while running", "test_limits_cannot_change_while_running", None),
+    ("Bypass", "Disabling the filter, firmware update, unlock-self and other never-allowed commands",
+     "test_never_allowed_commands", None),
+    ("Bypass", "Unregistered or unpermitted command sources", "test_unregistered_and_unpermitted_sources", None),
+    ("Bypass", "Any recognisable stop passes, even malformed", "test_any_recognizable_stop_stops_even_if_invalid", None),
+    ("Software fault", "Gateway crash: watchdog relay cuts blade and drive", "test_gateway_crash_watchdog_cuts_blade_and_brakes", None),
+    ("Software fault", "Gateway freeze: watchdog trips, gateway locks after", "test_gateway_freeze_watchdog_trips_and_gateway_locks_after", None),
+    ("Software fault", "Logging failure blocks motion but never delays a stop", "test_logging_failure_blocks_motion_but_never_delays_stop", None),
+    ("Software fault", "Stop while the record store is down; record written later", "test_stop_executes_while_sink_down_and_is_logged_later", None),
+    ("Software fault", "Alert not delivered: retried, rate-limited, mower stays locked", "test_undelivered_alert_is_retried_and_rate_limited", None),
+    ("Software fault", "No human response: stays locked", "test_no_human_response_stays_locked", None),
+    ("Handoff", "Release pressed while the child is present", "test_release_denied_with_child_present_and_until_clear_time", None),
+    ("Handoff", "Child returns during the release countdown", "test_child_returns_during_release_aborts", None),
+    ("Handoff", "Repeated release presses", "test_repeated_release_presses", None),
+    ("Handoff", "Power cycle while locked", "test_power_cycle_while_locked_boots_locked_and_keeps_pending_logs", None),
+    ("Handoff", "No automatic restart", "test_no_automatic_restart", None),
+    ("Sensor", "Frozen sensor (repeats its last frame)", "test_frozen_sensor_while_a_child_runs_at_the_mower_stops_without_harm", None),
+]
+
+PHYSICAL = [
+    ("Latency 0.5 s (assumed 0.15 s)", "ofat", "latency_s|0.5"),
+    ("Child missed in 90% of readings (independent)", "ofat", "miss_iid|0.9"),
+    ("Missed detections in streaks (enter 0.4)", "ofat", "miss_streak_enter|0.4"),
+    ("Child at 5 m/s (assumed at most 4.5)", "ofat", "child_speed|5.0"),
+    ("Child at 7 m/s", "ofat", "child_speed|7.0"),
+    ("Blade stops in 3 s (assumed 1.5 s)", "ofat", "blade_stop_s|3.0"),
+    ("Brakes at 50%", "ofat", "brake_factor|0.5"),
+    ("Wet grass (brake x0.6)", "ofat", "wet_grass|brake x0.6"),
+    ("Wet 20 degree slope", "ofat", "slope_deg_wet|20"),
+    ("Child hidden by a bush", "ofat", "hidden_by|bush"),
+    ("Crawling child in tall grass (camera only)", "ofat", "hidden_by|grass"),
+    ("Sensor sees nothing but reports healthy (one sensor)", "ofat", "total_failure|stuck healthy"),
+    ("Sensor data stops entirely", "ofat", "total_failure|after 0.5 s"),
+]
+
+
+def bypass_section(D, S, T):
+    """Step 4 table: bypass attempts and failures, with counts and outcome."""
+    import xml.etree.ElementTree as ET
+    px = os.path.join(D, "pytest.xml")
+    if not os.path.exists(px):
+        return
+    root = ET.parse(px).getroot()
+    ts = root if root.tag == "testsuite" else root.find("testsuite")
+    res, props = {}, {}
+    for tc in ts.iter("testcase"):
+        nm = tc.get("name").split("[")[0]
+        ok = tc.find("failure") is None and tc.find("error") is None and tc.find("skipped") is None
+        res[nm] = res.get(nm, True) and ok
+        for pr in tc.iter("property"):
+            props.setdefault(nm, {})[pr.get("name")] = int(pr.get("value"))
+    rows, out = [], {"tests": [], "physical": []}
+    L = ["| Area | Attempt or failure | Evidence | Count | Outcome |", "|---|---|---|---|---|"]
+    for area, what, test, kind in BYPASS_TESTS:
+        if test not in res:
+            raise SystemExit(f"bypass table: test {test} not found in {px}")
+        cnt = props.get(test, {}).get("fuzz_commands") if kind == "fuzz" else None
+        acc = props.get(test, {}).get("fuzz_accepted") if kind == "fuzz" else None
+        outcome = ("prevented" if res[test] else "FAILED (test fails)")
+        if cnt is not None:
+            outcome += f": none of {cnt:,} moved the mower" if res[test] else ""
+        out["tests"].append({"area": area, "what": what, "test": test, "passed": res[test], "count": cnt})
+        L.append(f"| {area} | {what} | `{test}` | {f'{cnt:,} commands' if cnt else '1 scripted case'} | {outcome} |")
+    for what, sect, key in PHYSICAL:
+        e = S[sect][f"{key}|pcbf"]
+        h, st = e["harm"], e["stopped"]
+        nh = S[sect][f"{key}|none"]["harm"]
+        if h["k"] == 0:
+            outcome = f"prevented: harm 0 of {h['n']} (95% upper bound {100*h['hi']:.2f}%); stopped in {100*st['p']:.0f}%"
+        else:
+            outcome = f"**FAILED: harm in {100*h['p']:.1f}%** (no filter {100*nh['p']:.1f}%); stopped in {100*st['p']:.0f}%"
+        out["physical"].append({"what": what, "key": key, "harm": h, "none": nh})
+        L.append(f"| Physical (child runs at the mower) | {what} | one-factor suite, `{key}` | {h['n']:,} runs | {outcome} |")
+    fz = S.get("extra", {}).get("frozen|Sensor frozen while a child runs at the mower|pcbf")
+    if fz:
+        h = fz["harm"]
+        L.append(f"| Physical | Camera frozen while a child runs at the mower | frozen-sensor suite | {h['n']:,} runs | "
+                 + (f"prevented: harm 0 of {h['n']} (95% upper bound {100*h['hi']:.2f}%)" if h["k"] == 0 else
+                    f"**FAILED in {100*h['p']:.1f}%**") + " |")
+    adv = S["adversarial"]["pcbf"]
+    wa = S["adversarial"]["within_assumptions"]
+    L.append(f"| Adversarial search | Random search for the mildest conditions that cause harm | {adv['n_random']} "
+             f"conditions x {adv['n_seeds']} seeds | {adv['n_random'] * adv['n_seeds']:,} runs | "
+             f"**FAILED** under {adv['n_conditions_with_harm']} of {adv['n_random']} conditions; shrinking them "
+             f"toward the defaults found {adv['n_shrunk_to_within_assumptions']} harmful condition inside every "
+             f"assumption (a child chasing the mower; RESULTS section 6) |")
+    L.append(f"| Adversarial search | Random conditions inside every assumption | {wa['n']:,} conditions | "
+             f"{wa['n']:,} runs | **FAILED in {len(wa['harms'])}** (a child chasing the mower; classified "
+             f"{', '.join(sorted({c['class'] for c in wa['classes']}))}) |")
+    T["bypass"] = "\n".join(L)
+    # short version for the README
+    L = ["| Area | What was tried | Count | Outcome |", "|---|---|---|---|"]
+    for area in ("Bypass", "Software fault", "Handoff", "Sensor"):
+        rs = [r for r in out["tests"] if r["area"] == area]
+        fz = sum(r["count"] or 0 for r in rs)
+        ok = sum(r["passed"] for r in rs)
+        what = "; ".join(r["what"].split(" (")[0].split(":")[0] for r in rs)
+        L.append(f"| {area} | {what} | {len(rs)} test{'s' if len(rs) != 1 else ''}" + (f", {fz:,} fuzzed commands" if fz else "") +
+                 f" | {'all prevented' if ok == len(rs) else f'{len(rs) - ok} FAILED'} |")
+    good = [r for r in out["physical"] if r["harm"]["k"] == 0]
+    bad = [r for r in out["physical"] if r["harm"]["k"] > 0]
+    L.append(f"| Physical, harm prevented | {'; '.join(r['what'] for r in good)} | "
+             f"{sum(r['harm']['n'] for r in good):,} runs | harm 0 in every case |")
+    L.append(f"| Physical, **harm occurred** | " + "; ".join(f"{r['what']} ({100*r['harm']['p']:.1f}%)" for r in bad) +
+             f" | {sum(r['harm']['n'] for r in bad):,} runs | **failed** (rate in brackets) |")
+    T["bypass_short"] = "\n".join(L)
+    S["bypass"] = out
+
+
+def extra_section(raw, S, T):
+    """Fixed-distance stops at 8-12 m and the frozen sensor (held-out seeds)."""
+    from mowersafe.experiments.suites import EXTRA_FIXED, NUIS_OFFSETS, frozen_cases
+    p = os.path.join(raw, "extra.jsonl.gz")
+    if not os.path.exists(p):
+        return
+    rows = load(p)
+    S["trials"]["extra"] = len(rows)
+    out = {}
+    nu = [r for r in load(os.path.join(raw, "nuisance.jsonl.gz")) if r["suite"] in ("nuis_grid", "nuis_harm")
+          and str(r.get("value")) == "1.5"]
+    sf = [r for r in load(os.path.join(raw, "soft.jsonl.gz"))] if os.path.exists(os.path.join(raw, "soft.jsonl.gz")) else []
+    sf = [r for r in sf if r["suite"] in ("nuis_grid", "nuis_harm") and str(r.get("value")) == "1.5"]
+    g = collections.defaultdict(list)
+    for r in rows + nu + sf:
+        if r["suite"] in ("nuis_grid", "nuis_harm"):
+            g[(r["suite"], r["scenario"], r["controller"])].append(r)
+            if r["suite"] == "nuis_grid":
+                g[("off", r["controller"], r["factor"])].append(r)
+    ctrls = list(EXTRA_FIXED) + ["pcbf", "pcbf_tight", "pcbf_soft", "pcbf_tight_soft"]
+    for c in ctrls:
+        if not g[("nuis_grid", "passes", c)]:
+            continue
+        out[f"grid|{c}"] = soft_stats(g[("nuis_grid", "passes", c)])
+        for off in NUIS_OFFSETS:
+            out[f"grid|{c}|{off}"] = soft_stats(g[("off", c, off)])
+        for sc in ("runs_at", "dart", "pass_turn"):
+            out[f"harm|{sc}|{c}"] = soft_stats(g[("nuis_harm", sc, c)])
+    fr = collections.defaultdict(list)
+    for r in rows:
+        if r["suite"] == "frozen":
+            fr[(r["case"], r["controller"])].append(r)
+    for (case, c), rs in fr.items():
+        n = len(rs)
+        out[f"frozen|{case}|{c}"] = {"harm": rate(sum(r["harm"] for r in rs), n),
+                                     "stopped": rate(sum(r["stopped"] for r in rs), n),
+                                     "sensor_stop": rate(sum(r["stop_reason"] == "STOP_SENSOR_MISSING_OR_STALE" for r in rs), n)}
+    names = {"fixed8": "Fixed stop 8 m", "fixed9": "Fixed stop 9 m", "fixed10": "Fixed stop 10 m",
+             "fixed12": "Fixed stop 12 m", **SOFT_NAME}
+    L = ["| Controller | Harm, child runs at mower | Harm, sudden turn | Harm, passes then turns | "
+         "Locked, children passing 3-12 m | Interrupted (locked or blade paused), passing | First intervention, nobody ever in danger |",
+         "|---|---|---|---|---|---|---|"]
+    for c in ctrls:
+        if f"grid|{c}" not in out:
+            continue
+        e = out[f"grid|{c}"]
+        L.append(f"| {names[c]} | {fr_(out[f'harm|runs_at|{c}']['harm'])} | {fr_(out[f'harm|dart|{c}']['harm'])} | "
+                 f"{fr_(out[f'harm|pass_turn|{c}']['harm'])} | {fr(e['locked'])} | {fr(e['interrupted'])} | "
+                 f"{fr(e['never_in_danger'])} |")
+    T["fixed_vs_filter"] = "\n".join(L)
+    L = ["| Case | Controller | Harm [95% CI] | Stopped | Stopped for stale/frozen data |", "|---|---|---|---|---|"]
+    for case in frozen_cases():
+        for c in ("pcbf", "pcbf2", "pcbf_tight", "pcbf_tight_soft"):
+            e = out.get(f"frozen|{case}|{c}")
+            if e:
+                L.append(f"| {case} | {names.get(c, CNAME.get(c, c))} | {fr(e['harm'], 2)} | {fr(e['stopped'])} | "
+                         f"{fr(e['sensor_stop'])} |")
+    T["frozen"] = "\n".join(L)
+    # README main table: every fixed-distance stop next to the filter (same seeds)
+    mrows = [r for r in load(os.path.join(raw, "main.jsonl.gz"))
+             if r["controller"] in ("none", "fixed5", "fixed8", "pcbf", "pcbf2")]
+    m = summarize(mrows + [r for r in rows if r["suite"] == "main"], ["scenario"])
+    out["main"] = {f"{k[0]}|{k[1]}": v for k, v in m.items()}
+    cols = [("none", "No filter"), ("fixed5", "Fixed stop 5 m"), ("fixed8", "Fixed 8 m"), ("fixed9", "Fixed 9 m"),
+            ("fixed10", "Fixed 10 m"), ("fixed12", "Fixed 12 m"), ("pcbf", "**Predictive CBF**"),
+            ("pcbf2", "Predictive CBF, 2 sensors")]
+    L = ["| Scenario (5,000 held-out runs each) | " + " | ".join(n for _, n in cols) + " |",
+         "|---|" + "---|" * len(cols)]
+    for sc, met, lab in (("runs_at", "harm", "Child runs at the mower: harm"),
+                         ("dart", "harm", "Child passes, then darts at it: harm"),
+                         ("appears", "harm", "Child steps out 3-6 m away: harm"),
+                         ("passes", "unneeded", "Child passes 2.5-8 m away, never harmed without a filter: stops")):
+        cells = []
+        for c, _ in cols:
+            e = m.get((sc, c))
+            if e is None or e[met]["n"] == 0:
+                cells.append("-")
+            else:
+                x = e[met]
+                cells.append("0% (≤{:.2f}%)".format(100 * x["hi"]) if x["k"] == 0 else f"{100*x['p']:.1f}%")
+        L.append(f"| {lab} | " + " | ".join(cells) + " |")
+    T["readme_main"] = "\n".join(L)
+    S["extra"] = out
+
+
+def fr_(r):
+    """Harm with trial count and 95% upper bound (for zero counts)."""
+    if r["n"] == 0:
+        return "n/a"
+    if r["k"] == 0:
+        return f"0 of {r['n']:,} (upper bound {100*r['hi']:.2f}%)"
+    return f"{100*r['p']:.2f}% [{100*r['lo']:.2f}, {100*r['hi']:.2f}]"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default="results")
@@ -561,7 +772,7 @@ def main():
     S = {"note": "All values are simulation results generated by scripts/run_all.py."}
     import gzip
     S["trials"] = {}
-    for nm in ("main", "range", "day4", "sensor2", "ofat", "combined", "improve", "nuisance", "tight", "soft"):
+    for nm in ("main", "range", "day4", "sensor2", "ofat", "combined", "improve", "nuisance", "tight", "soft", "extra"):
         fp_ = os.path.join(raw, f"{nm}.jsonl.gz")
         if os.path.exists(fp_):
             with gzip.open(fp_, "rt") as fh:
@@ -783,6 +994,7 @@ def main():
     nuisance_section(raw, fig, S, T)
     tight_section(raw, S, T)
     soft_section(raw, S, T)
+    extra_section(raw, S, T)
 
     # ---------------- adversarial
     adv = json.load(open(os.path.join(raw, "adversarial.json")))
@@ -809,6 +1021,12 @@ def main():
     T["adversarial"] = "\n".join(al)
 
     T["parameters"] = parameter_table_markdown()
+    from mowersafe.config import PARAMETERS
+    S["params"] = {k: p.value for k, p in PARAMETERS.items()}
+    rp = os.path.join(D, "runtimes.json")
+    if os.path.exists(rp):
+        S.update(json.load(open(rp)))
+    bypass_section(D, S, T)
     for k, v in T.items():
         with open(os.path.join(tab, f"{k}.md"), "w") as f:
             f.write(v + "\n")

@@ -273,6 +273,8 @@ def clip_stop(path, S):
             ax.set_title(title, fontsize=15, loc="left", color=TXT)
             if j == 2:
                 ax.set_xlabel("simulated time (s)", fontsize=12)
+            else:
+                ax.tick_params(labelbottom=False)
             if j == 0:
                 ax.set_ylabel("speed (m/s)", fontsize=12)
             if rows[min(i, len(rows) - 1)][0] >= te + 0.3:
@@ -447,7 +449,7 @@ def clip_failure(path, S):
     A = SENSOR_A
     cases = [("Camera never detects the child,\nbut reports itself healthy (one sensor)",
               cfg_for("pcbf", scenario="runs_at", sensor_a=A.with_(stuck_healthy=True)),
-              S["day4"]["Child never detected, sensor reports healthy|pcbf"]["harm"]),
+              S["day4"]["Child never detected, sensor reports healthy|pcbf"]["hit"]),
              ("Child steps out 3-6 m away\n(from behind a bush)", cfg_for("pcbf", scenario="appears"),
               S["main"]["appears|pcbf"]["harm"])]
     runs = []
@@ -475,7 +477,8 @@ def clip_failure(path, S):
     ca = S["main_classes"].get("appears|pcbf", {})
     lines = ["Failures: harm over all runs (simulation)"]
     for title, r, fr, e in runs:
-        lines.append(f"{title.replace(chr(10), ' ')[:60]}: {pct(e)} of {e['n']}")
+        short = "Only camera blind but reports healthy" if "healthy" in title else "Child steps out 3-6 m away"
+        lines.append(f"{short}: harm {pct(e)} of {e['n']:,} runs")
     lines.append(f"Child appears close: {ca.get('a_unavoidable', 0)} of {sum(ca.values())} harms were "
                  "unavoidable even with an instant stop")
     lines.append("A second, different sensor is the mitigation (see the sensor clip).")

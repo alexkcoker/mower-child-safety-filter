@@ -345,8 +345,8 @@ def main():
             st, du = GIF_CUT[name]
             make_gif(path, os.path.join(a.out, f"{name}.gif"), st, du)
             print(f"  {name}.gif  {os.path.getsize(os.path.join(a.out, f'{name}.gif')) / 1e6:4.1f} MB", flush=True)
-    with open(man_path, "w") as f:
-        json.dump(manifest, f, indent=1)
+        with open(man_path, "w") as f:      # saved after every clip, so a later failure keeps the rest
+            json.dump(manifest, f, indent=1)
 
 
 if __name__ == "__main__":

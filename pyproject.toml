@@ -1,12 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "mowersafe"
-version = "0.1.0"
-description = "Simulation-only predictive-CBF child-safety gateway for a robot mower"
-requires-python = ">=3.11"
-dependencies = ["numpy==2.4.6", "matplotlib==3.10.8"]
+version = "1.0.0"
+description = "Simulation-only predictive control barrier function safety filter that stops a robot mower before a child can be hurt"
+readme = "README.md"
+license = "MIT"
+authors = [{name = "Alex Coker"}]
+requires-python = ">=3.11,<3.13"
+dependencies = ["numpy==2.4.6", "matplotlib==3.10.8", "imageio-ffmpeg==0.8.2", "pytest==9.0.3"]
 
-[project.optional-dependencies]
-test = ["pytest==9.0.3"]
+[project.scripts]
+mowersafe = "mowersafe.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["mowersafe*"]
@@ -14,3 +21,4 @@ include = ["mowersafe*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 junit_family = "xunit1"
+markers = ["slow: longer simulation tests, skipped by mowersafe check"]

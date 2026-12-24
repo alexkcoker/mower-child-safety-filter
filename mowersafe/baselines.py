@@ -118,8 +118,16 @@ for _w in (0.3, 0.45, 0.6, 0.8):
     PCBF_VARIANTS[f"pcbf_cde_w{int(_w * 100)}"] = (
         {"reach_model": "combined", "decay_ref": "aged", "vel_window": _w}, True)
 
+# blade pause mode: same filter as the base variant, the gateway pauses the
+# blade instead of stopping and locking (mowersafe/gateway.py, soft_cut)
+SOFT_VARIANTS = {"pcbf_soft": "pcbf", "pcbf_tight_soft": "pcbf_tight"}
+
 
 def make_controller(name: str, fp: FilterParams):
+    if name in SOFT_VARIANTS:
+        c = make_controller(SOFT_VARIANTS[name], fp)
+        c.name = name
+        return c
     if name == "none":
         return NoFilter(fp)
     if name.startswith("fixed"):

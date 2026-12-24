@@ -25,7 +25,7 @@ from mowersafe.experiments import adversarial, suites                      # noq
 from mowersafe.experiments.runner import run_jobs                           # noqa: E402
 from mowersafe.sim import run_trial                                         # noqa: E402
 
-CLASSIFY_CONTROLLERS = ("pcbf", "pcbf2", "pcbf_tight")
+CLASSIFY_CONTROLLERS = ("pcbf", "pcbf2", "pcbf_tight", "pcbf_tight_soft")
 
 
 def _classify(args):
@@ -56,9 +56,10 @@ def main():
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--only", default="")
     ap.add_argument("--procs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    ap.add_argument("--out", default="")
     a = ap.parse_args()
     q = a.quick
-    out = "results_quick" if q else "results"
+    out = a.out or ("results_quick" if q else "results")
     raw = os.path.join(out, "raw")
     os.makedirs(raw, exist_ok=True)
     N = dict(main=60 if q else 5000, rng=40 if q else 1000, day4=40 if q else 5000,
@@ -66,6 +67,8 @@ def main():
              adv=40 if q else 600, within=60 if q else 3000)
     NN = dict(n_cell=2, n_turn_cell=1, n_harm=20, n_whatif_cell=1, n_whatif_harm=10) if q else {}
     NT = dict(n_main=30, n_day4=20, n_comb=60) if q else {}
+    NS = dict(n_cell=1, n_turn_cell=1, n_harm=10, n_main=20, n_day4=10, n_comb=40) if q else {}
+    NE = dict(n_cell=1, n_harm=10, n_main=10, n_frozen=10) if q else {}
     only = set(a.only.split(",")) if a.only else None
     if not only or "tests" in only:
         import subprocess
@@ -83,7 +86,9 @@ def main():
             ("combined", suites.combined_jobs(N["comb"]), False),
             ("improve", suites.improve_jobs(40 if q else 2000), False),
             ("nuisance", suites.nuisance_jobs(**NN), False),
-            ("tight", suites.tight_jobs(**NT), False)]
+            ("tight", suites.tight_jobs(**NT), False),
+            ("soft", suites.soft_jobs(**NS), False),
+            ("extra", suites.extra_jobs(**NE), False)]
     if not only or "stopping" in only:
         from mowersafe.danger import stopping_table, velocity_window_table
         with open(os.path.join(out, "stopping_distance.json"), "w") as f:
@@ -97,14 +102,15 @@ def main():
         t0 = time.time()
         print(f"[{name}] {sum(len(list(s)) for _, _, s in jobs)} trials", flush=True)
         rows = run_jobs(jobs, os.path.join(raw, f"{name}.jsonl.gz"), processes=a.procs, keep_ms=keep_ms)
-        if name == "tight":
-            # the new filter's harms: classes and the class (c) investigation
-            cls = classify_rows(jobs, rows, a.procs)
-            with open(os.path.join(raw, "tight_classes.json"), "w") as f:
+        if name in ("tight", "soft"):
+            # the new variant's harms: classes and the class (c) investigation
+            cls = classify_rows([j for j in jobs if j[0]["suite"] in ("main", "day4", "combined")],
+                                [r for r in rows if r["suite"] in ("main", "day4", "combined")], a.procs)
+            with open(os.path.join(raw, f"{name}_classes.json"), "w") as f:
                 json.dump(cls, f)
             from mowersafe.experiments.investigate import investigate
             inv = investigate([c for c in cls if c["suite"] == "combined"], a.procs)
-            with open(os.path.join(raw, "tight_c_investigation.json"), "w") as f:
+            with open(os.path.join(raw, f"{name}_c_investigation.json"), "w") as f:
                 json.dump(inv, f, indent=1)
         if only and name in ("main", "day4", "combined", "sensor2"):
             cls = classify_rows(jobs, rows, a.procs)

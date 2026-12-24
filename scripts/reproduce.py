@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""Reproduce the committed results (simulation only).
+
+    python scripts/reproduce.py            # full: every suite (hours), then compare
+                                           # results_repro/summary.json with results/summary.json
+    python scripts/reproduce.py --sample   # re-run a fixed sample of held-out trials and
+                                           # compare each row with its committed fingerprint
+    python scripts/reproduce.py --quick    # every suite at small n (smoke test only)
+    python scripts/reproduce.py --make-sample   # maintainers: write results/row_sample.json.gz
+                                                # from the raw files (needs results/raw/)
+
+The raw per-trial files are not committed (too large); the sample file holds
+the job label, seed and a SHA-256 fingerprint of each sampled row.
+"""
+import argparse
+import gzip
+import hashlib
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+from multiprocessing import Pool
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+SAMPLE = os.path.join(ROOT, "results", "row_sample.json.gz")
+SUITES = ("main", "range", "day4", "sensor2", "ofat", "combined", "improve", "nuisance", "tight", "soft")
+VOLATILE = {"filter_ms"}                              # wall-clock timings: machine dependent
+LABEL_KEYS = ("suite", "scenario", "controller", "value", "factor", "case", "idx")
+PER_SUITE = 120
+VOLATILE_SUMMARY = ("filter_ms", "_seconds", "started", "finished")
+
+
+def _canon(v):
+    if isinstance(v, float):
+        if not math.isfinite(v):
+            return None
+        return float(f"{v:.9g}")
+    if isinstance(v, list):
+        return [_canon(x) for x in v]
+    return v
+
+
+def fingerprint(row, keys):
+    d = {k: _canon(row.get(k)) for k in keys}
+    return hashlib.sha256(json.dumps(d, sort_keys=True).encode()).hexdigest()[:20]
+
+
+def _jobs_for(suite):
+    from mowersafe.experiments import suites as S
+    f = {"main": S.main_jobs, "range": S.range_jobs, "day4": S.day4_jobs, "sensor2": S.sensor2_jobs,
+         "ofat": S.ofat_jobs, "combined": S.combined_jobs, "improve": S.improve_jobs,
+         "nuisance": S.nuisance_jobs, "tight": S.tight_jobs, "soft": S.soft_jobs}[suite]
+    return f()
+
+
+def _label_key(label):
+    return json.dumps({k: label.get(k) for k in LABEL_KEYS if label.get(k) is not None}, sort_keys=True, default=str)
+
+
+def make_sample():
+    from mowersafe.experiments.runner import load
+    out = []
+    for suite in SUITES:
+        p = os.path.join(ROOT, "results", "raw", f"{suite}.jsonl.gz")
+        if not os.path.exists(p):
+            print(f"[sample] {suite}: no raw file, skipped")
+            continue
+        rows = load(p)
+        rows.sort(key=lambda r: (_label_key(r), r["seed"]))
+        step = max(1, len(rows) // PER_SUITE)
+        for r in rows[::step][:PER_SUITE]:
+            keys = sorted(k for k in r if k not in VOLATILE and k not in LABEL_KEYS and k != "seed")
+            out.append({"file": suite, "label": {k: r[k] for k in LABEL_KEYS if k in r}, "seed": r["seed"],
+                        "keys": keys, "sha": fingerprint(r, keys)})
+        print(f"[sample] {suite}: {min(PER_SUITE, len(rows[::step]))} of {len(rows)} rows")
+    with gzip.open(SAMPLE, "wt") as f:
+        json.dump(out, f)
+    print(f"wrote {SAMPLE} ({len(out)} rows)")
+
+
+_CFG = {}
+
+
+def _check(e):
+    from mowersafe.experiments.runner import _work
+    suite = e["file"]
+    if suite not in _CFG:
+        _CFG[suite] = {_label_key(l): c for l, c, _ in _jobs_for(suite)}
+    cfg = _CFG[suite].get(_label_key(e["label"]))
+    if cfg is None:
+        return e, "no-job"
+    row = _work((e["label"], cfg, [e["seed"]], False))[0]
+    return e, fingerprint(row, e["keys"])
+
+
+def check_sample(limit=None, files=None, procs=None):
+    with gzip.open(SAMPLE, "rt") as f:
+        sample = json.load(f)
+    if files:
+        sample = [e for e in sample if e["file"] in files]
+    if limit:
+        # an even spread over the suites
+        by = {}
+        for e in sample:
+            by.setdefault(e["file"], []).append(e)
+        per = max(1, limit // max(1, len(by)))
+        sample = [e for v in by.values() for e in v[::max(1, len(v) // per)][:per]]
+    sample.sort(key=lambda e: e["file"])
+    t0 = time.time()
+    bad = []
+    procs = procs or max(1, (os.cpu_count() or 2) - 1)
+    with Pool(procs) as pool:
+        for e, sha in pool.imap_unordered(_check, sample, chunksize=1):
+            if sha != e["sha"]:
+                bad.append((e["file"], e["label"], e["seed"], sha))
+    n = len(sample)
+    print(f"{n - len(bad)} of {n} held-out trials reproduced exactly ({time.time() - t0:.0f} s)")
+    for b in bad[:20]:
+        print("  MISMATCH", b)
+    return 0 if not bad else 1
+
+
+def compare_summary(a_path, b_path):
+    a, b = json.load(open(a_path)), json.load(open(b_path))
+    diffs = []
+
+    def walk(x, y, p):
+        if any(v in p for v in VOLATILE_SUMMARY):
+            return
+        if isinstance(x, dict) and isinstance(y, dict):
+            for k in set(x) | set(y):
+                if k not in x or k not in y:
+                    diffs.append(f"{p}/{k}: only in {'committed' if k in x else 'new'}")
+                else:
+                    walk(x[k], y[k], f"{p}/{k}")
+        elif isinstance(x, list) and isinstance(y, list) and len(x) == len(y):
+            for i, (u, v) in enumerate(zip(x, y)):
+                walk(u, v, f"{p}[{i}]")
+        elif isinstance(x, float) and isinstance(y, (int, float)):
+            if not (math.isclose(x, y, rel_tol=1e-9, abs_tol=1e-12) or (math.isnan(x) and math.isnan(y))):
+                diffs.append(f"{p}: committed {x} new {y}")
+        elif x != y:
+            diffs.append(f"{p}: committed {str(x)[:60]} new {str(y)[:60]}")
+    walk(a, b, "")
+    return diffs
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sample", action="store_true")
+    ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--make-sample", action="store_true")
+    ap.add_argument("--limit", type=int, default=0)
+    a = ap.parse_args()
+    if a.make_sample:
+        return make_sample()
+    if a.sample:
+        return check_sample(a.limit or None)
+    py = sys.executable
+    if a.quick:
+        return subprocess.run([py, "scripts/run_all.py", "--quick"], cwd=ROOT).returncode
+    t0 = time.time()
+    rc = subprocess.run([py, "scripts/run_all.py", "--out", "results_repro"], cwd=ROOT).returncode
+    if rc:
+        return rc
+    rc = subprocess.run([py, "scripts/report.py", "--dir", "results_repro"], cwd=ROOT).returncode
+    if rc:
+        return rc
+    diffs = compare_summary(os.path.join(ROOT, "results", "summary.json"),
+                            os.path.join(ROOT, "results_repro", "summary.json"))
+    print(f"compared results_repro/summary.json with results/summary.json in {time.time() - t0:.0f} s")
+    if diffs:
+        print(f"{len(diffs)} MISMATCHES (timings ignored):")
+        for d in diffs[:50]:
+            print("  ", d)
+        return 1
+    print("REPRODUCED: every committed number matches (wall-clock timings ignored).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main() or 0)

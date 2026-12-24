@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import matplotlib                                           # noqa: E402
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt                             # noqa: E402
+import numpy as np                                          # noqa: E402
 
 from mowersafe.config import parameter_table_markdown       # noqa: E402
 from mowersafe.experiments.runner import load               # noqa: E402
@@ -401,6 +402,154 @@ def tight_section(raw, S, T):
     S["tight"] = out
 
 
+def soft_stats(rs):
+    """Blade pause mode and the stop-and-lock filters on the same footing:
+    locked = the mower stopped and needs a person; paused = the blade was cut
+    without locking; never_in_danger = the first intervention (pause or stop)
+    came in a trial where, with it skipped, nobody came into danger."""
+    n = len(rs)
+    first = []
+    for r in rs:
+        if r.get("n_cuts"):
+            first.append(r.get("cut_hindsight", ""))
+        elif r["stop_reason"] == "STOP_NO_SAFE_OPTION":
+            first.append(r["stop_hindsight"])
+    lab = collections.Counter(first)
+    area = [r["area_m2"] for r in rs]
+    return {"n": n, "harm": rate(sum(1 for r in rs if r["harm"]), n),
+            "locked": rate(sum(1 for r in rs if r["stopped"]), n),
+            "paused": rate(sum(1 for r in rs if r.get("n_cuts")), n),
+            "interrupted": rate(sum(1 for r in rs if r["stopped"] or r.get("n_cuts")), n),
+            "never_in_danger": rate(lab["unneeded"], n), "needed_later": rate(lab["needed_later"], n),
+            "needed_now": rate(lab["needed_now"], n), "mismatch": lab["mismatch"],
+            "episode_end": lab["episode_end"],
+            "restarted": rate(sum(1 for r in rs if r.get("n_restarts")), n),
+            "area_mean": round(float(np.mean(area)), 2) if area else None,
+            "pause_s_mean": round(float(np.mean([r.get("pause_s") or 0.0 for r in rs])), 2) if rs else None,
+            "lock_reasons": dict(collections.Counter(r["stop_reason"] for r in rs if r["stopped"]))}
+
+
+SOFT_ALL = ("pcbf", "pcbf_soft", "pcbf_tight", "pcbf_tight_soft")
+SOFT_NAME = {"pcbf": "Current filter (stop and lock)", "pcbf_soft": "Current filter + blade pause",
+             "pcbf_tight": "Tight reach (stop and lock)", "pcbf_tight_soft": "Tight reach + blade pause"}
+
+
+def soft_section(raw, S, T):
+    """Blade pause mode (RESULTS section 10), paired with the nuisance and
+    tight suites on the same seeds."""
+    from mowersafe.experiments.suites import NUIS_BLADES, NUIS_OFFSETS, NUIS_SPEEDS, SOFT_FULL, day4_cases
+    p = os.path.join(raw, "soft.jsonl.gz")
+    if not os.path.exists(p):
+        return
+    sr = load(p)
+    S["trials"]["soft"] = len(sr)
+    nu = load(os.path.join(raw, "nuisance.jsonl.gz"))
+    g = collections.defaultdict(list)
+    for r in nu + sr:
+        if r["suite"] in ("nuis_grid", "nuis_harm"):
+            g[(r["suite"], r["scenario"], r["controller"], str(r.get("value")), str(r.get("factor")))].append(r)
+    out = {}
+    for tb in NUIS_BLADES:
+        for c in SOFT_ALL:
+            for sc in ("passes", "pass_turn"):
+                allr = []
+                for off in NUIS_OFFSETS:
+                    rs = g[("nuis_grid", sc, c, str(tb), str(off))]
+                    allr += rs
+                    out[f"grid|{sc}|{c}|{tb}|{off}"] = soft_stats(rs)
+                out[f"grid|{sc}|{c}|{tb}|all"] = soft_stats(allr)
+            for sc in ("runs_at", "dart", "pass_turn"):
+                out[f"harm|{sc}|{c}|{tb}"] = soft_stats(g[("nuis_harm", sc, c, str(tb), "None")])
+    # paired harm: soft variant against its stop-and-lock base, same seed
+    pair = {}
+    for base, soft in (("pcbf", "pcbf_soft"), ("pcbf_tight", "pcbf_tight_soft")):
+        nw = ns = 0
+        for key in [k for k in g if k[2] == soft]:
+            bh = {r["seed"]: r["harm"] for r in g[(key[0], key[1], base, key[3], key[4])]}
+            for r in g[key]:
+                if r["seed"] in bh:
+                    nw += r["harm"] and not bh[r["seed"]]
+                    ns += (not r["harm"]) and bh[r["seed"]]
+        pair[soft] = {"newly_harmed": int(nw), "newly_safe": int(ns)}
+    out["paired_nuis"] = pair
+    # main, day-4, combined (SOFT_FULL only), against the stored stop-and-lock results
+    tr = load(os.path.join(raw, "tight.jsonl.gz"))
+    mrows = [r for r in load(os.path.join(raw, "main.jsonl.gz")) if r["controller"] == "pcbf"]
+    m = summarize(mrows + [r for r in tr + sr if r["suite"] == "main"], ["scenario"])
+    L = ["| Scenario | Harm, current | Harm, tight reach | Harm, tight reach + blade pause | Locked, current | Locked, tight reach | Locked, + blade pause |",
+         "|---|---|---|---|---|---|---|"]
+    for sc in MAIN:
+        a_, b_, c_ = m[(sc, "pcbf")], m[(sc, "pcbf_tight")], m[(sc, SOFT_FULL)]
+        out[f"main|{sc}"] = {"pcbf": a_, "pcbf_tight": b_, SOFT_FULL: c_}
+        L.append(f"| {MAIN_NAMES[sc]} | {fr(a_['harm'], 2)} | {fr(b_['harm'], 2)} | {fr(c_['harm'], 2)} | "
+                 f"{fr(a_['stopped'])} | {fr(b_['stopped'])} | {fr(c_['stopped'])} |")
+    T["soft_main"] = "\n".join(L)
+    d4rows = [r for r in load(os.path.join(raw, "day4.jsonl.gz")) if r["controller"] == "pcbf"]
+    d4 = summarize(d4rows + [r for r in tr + sr if r["suite"] == "day4"], ["case"])
+    L = ["| Case | Harm or no-go entry, current | Tight reach | Tight reach + blade pause | Locked, + blade pause |",
+         "|---|---|---|---|---|"]
+    for case in day4_cases():
+        a_, b_, c_ = d4[(case, "pcbf")], d4[(case, "pcbf_tight")], d4[(case, SOFT_FULL)]
+        out[f"day4|{case}"] = {"pcbf": a_, "pcbf_tight": b_, SOFT_FULL: c_}
+        L.append(f"| {case} | {fr(a_['hit'])} | {fr(b_['hit'])} | {fr(c_['hit'])} | {fr(c_['stopped'])} |")
+    T["soft_day4"] = "\n".join(L)
+    cb = [r for r in load(os.path.join(raw, "combined.jsonl.gz")) if r["controller"] == "pcbf"]
+    cs = summarize(cb + [r for r in tr + sr if r["suite"] == "combined"], [])
+    out["combined"] = {c: cs[(c,)] for c in ("pcbf", "pcbf_tight", SOFT_FULL)}
+    for ref, rows_ref in (("pcbf", cb), ("pcbf_tight", [r for r in tr if r["suite"] == "combined"])):
+        old_h = {r["idx"]: r["harm"] for r in rows_ref}
+        new = [r for r in sr if r["suite"] == "combined"]
+        worse = [r["idx"] for r in new if r["harm"] and not old_h[r["idx"]]]
+        better = [r["idx"] for r in new if not r["harm"] and old_h[r["idx"]]]
+        wv = collections.Counter()
+        within = 0
+        for i in worse:
+            v = assumption_violations(sample_combined(int(i)))
+            within += not v
+            for x in v:
+                wv[x] += 1
+        out[f"combined_paired|{ref}"] = {"newly_harmed": len(worse), "newly_safe": len(better),
+                                         "newly_harmed_within_assumptions": within, "violations": dict(wv)}
+    cp = os.path.join(raw, "soft_classes.json")
+    cl = json.load(open(cp)) if os.path.exists(cp) else []
+    out["combined_classes"] = dict(collections.Counter(c["class"] for c in cl if c["suite"] == "combined"))
+    ip = os.path.join(raw, "soft_c_investigation.json")
+    inv = json.load(open(ip)) if os.path.exists(ip) else []
+    persist = [r for r in inv if r["harm_with_all_assumptions_restored"]]
+    out["c_investigation"] = {"n": len(inv), "removed_by_restoring_all": len(inv) - len(persist),
+                              "persist_after_restoring_all": len(persist),
+                              "persist_classes": dict(collections.Counter(r["class_with_all_assumptions_restored"]
+                                                                          for r in persist))}
+    # tables: passing grid
+    L = ["| Blade stop (s) | Controller | Locked (needs a person) | Blade paused | First intervention, nobody ever in danger | Blade restarted on its own | Area cut, mean (m²) | Harm |",
+         "|---|---|---|---|---|---|---|---|"]
+    for tb in NUIS_BLADES:
+        for c in SOFT_ALL:
+            e = out[f"grid|passes|{c}|{tb}|all"]
+            L.append(f"| {tb} | {SOFT_NAME[c]} | {fr(e['locked'])} | {fr(e['paused'])} | {fr(e['never_in_danger'])} | "
+                     f"{fr(e['restarted'])} | {e['area_mean']} | {fr(e['harm'], 2)} |")
+    T["soft_grid"] = "\n".join(L)
+    L = ["| Passing distance (m) | " + " | ".join(f"{SOFT_NAME[c]}: locked / paused" for c in SOFT_ALL) + " |",
+         "|---|" + "---|" * len(SOFT_ALL)]
+    for off in NUIS_OFFSETS:
+        L.append(f"| {off} | " + " | ".join(
+            f"{100*out[f'grid|passes|{c}|1.5|{off}']['locked']['p']:.0f}% / {100*out[f'grid|passes|{c}|1.5|{off}']['paused']['p']:.0f}%"
+            for c in SOFT_ALL) + " |")
+    T["soft_offset"] = "\n".join(L)
+    names = {"runs_at": "Runs at mower", "dart": "Sudden turn (dart)", "pass_turn": "Passes, then turns at the mower"}
+    L = ["| Test | Blade stop (s) | n | " + " | ".join(f"Harm, {SOFT_NAME[c]}" for c in SOFT_ALL) + " |",
+         "|---|---|---|" + "---|" * len(SOFT_ALL)]
+    for sc in ("runs_at", "dart", "pass_turn"):
+        for tb in NUIS_BLADES:
+            L.append(f"| {names[sc]} | {tb} | {out[f'harm|{sc}|pcbf|{tb}']['n']} | " +
+                     " | ".join(fr(out[f"harm|{sc}|{c}|{tb}"]["harm"], 2) for c in SOFT_ALL) + " |")
+    for tb in NUIS_BLADES:
+        L.append(f"| Passes at 3-12 m, then turns (grid) | {tb} | {out[f'grid|pass_turn|pcbf|{tb}|all']['n']} | " +
+                 " | ".join(fr(out[f"grid|pass_turn|{c}|{tb}|all"]["harm"], 2) for c in SOFT_ALL) + " |")
+    T["soft_harm"] = "\n".join(L)
+    S["soft"] = out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default="results")
@@ -412,7 +561,7 @@ def main():
     S = {"note": "All values are simulation results generated by scripts/run_all.py."}
     import gzip
     S["trials"] = {}
-    for nm in ("main", "range", "day4", "sensor2", "ofat", "combined", "improve", "nuisance", "tight"):
+    for nm in ("main", "range", "day4", "sensor2", "ofat", "combined", "improve", "nuisance", "tight", "soft"):
         fp_ = os.path.join(raw, f"{nm}.jsonl.gz")
         if os.path.exists(fp_):
             with gzip.open(fp_, "rt") as fh:
@@ -633,6 +782,7 @@ def main():
 
     nuisance_section(raw, fig, S, T)
     tight_section(raw, S, T)
+    soft_section(raw, S, T)
 
     # ---------------- adversarial
     adv = json.load(open(os.path.join(raw, "adversarial.json")))

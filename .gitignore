@@ -4,3 +4,8 @@ __pycache__/
 results/runs/
 *.egg-info/
 results_quick/
+results/raw/*.jsonl.gz
+results/raw/*_classes.json
+results_repro/
+demo_output/
+.venv/

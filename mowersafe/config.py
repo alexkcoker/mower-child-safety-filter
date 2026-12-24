@@ -91,6 +91,11 @@ PARAMETERS = MappingProxyType({
     "release_clear_s": Param(10.0, "s", A + ": no person detected for this long before release is possible"),
     "alert_min_interval": Param(10.0, "s", A + ": repeat-alert rate limit per reason"),
     "human_token_ttl": Param(30.0, "s", A + ": lifetime of a human confirmation"),
+    # --- blade pause mode (variants *_soft only; RESULTS section 10) ----------
+    "lock_dist": Param(2.0, "m", "design choice (project owner, 2026-12-23): a person estimated within "
+                       "this distance of the mower body stops and locks the mower"),
+    "restart_hold_s": Param(1.0, "s", A + ": the blade restarts on its own only after the filter has "
+                            "allowed blade-on commands continuously for this long (chosen on development seeds)"),
 })
 
 
@@ -154,6 +159,8 @@ class GatewayParams:
     release_clear_s: float = P("release_clear_s")
     alert_min_interval: float = P("alert_min_interval")
     human_token_ttl: float = P("human_token_ttl")
+    lock_dist: float = P("lock_dist")
+    restart_hold_s: float = P("restart_hold_s")
 
 
 @dataclass(frozen=True)
@@ -200,6 +207,7 @@ class SensorParams:
     total_failure: bool = False      # no data at all
     stuck_healthy: bool = False      # reports healthy, never detects anyone
     sees_through_grass: bool = False # radar-type: crawling child in tall grass still visible
+    freeze_at: float = -1.0          # from this time the sensor repeats its last frame (frozen driver)
 
     def with_(self, **kw) -> "SensorParams":
         return replace(self, **kw)

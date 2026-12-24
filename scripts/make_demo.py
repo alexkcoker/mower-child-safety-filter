@@ -8,8 +8,13 @@ Part 2: the predictive-CBF stop and the human handoff, run through the real
         timer, confirmed release, countdown, mowing resumes.
 Part 3: headline numbers read from results/summary.json.
 
-    python3 scripts/make_demo.py            # writes submission/demo/demo.mp4
+    python scripts/make_demo.py --out demo_output [--only overview,stop] [--gif]
+    (or: mowersafe demo)
 """
+import argparse
+import contextlib
+import shutil
+import subprocess
 import json
 import math
 import os
@@ -27,7 +32,7 @@ from mowersafe.children import Person                  # noqa: E402
 from mowersafe.rig import Rig                          # noqa: E402
 from mowersafe.sim import TrialConfig, run_trial      # noqa: E402
 
-OUT = "submission/demo/demo.mp4"
+
 FPS = 20
 W, H_ = 12.8, 7.2
 C_MOWER, C_CHILD, C_TRACK, C_BLADE = "#257de0", "#f47230", "#6a4ce2", "#ec4647"
@@ -108,16 +113,24 @@ def edge_dist(f):
     return min((math.hypot(p[0] - mx, p[1] - my) for p in f["people"]), default=float("inf")) - 0.36
 
 
-def main():
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+def render_overview(OUT):
+    from demo_clips import Clip
     seed = find_seed()
     runs, t0, t1 = part1_frames(seed)
     summ_path = "results/summary.json" if os.path.exists("results/summary.json") else "results_quick/summary.json"
     S = json.load(open(summ_path))
-    fig = plt.figure(figsize=(W, H_), dpi=100)
-    writer = FFMpegWriter(fps=FPS, bitrate=4000)
+    clip = Clip(OUT)
+    fig = clip.fig
+
+    class _W:
+        def grab_frame(self):
+            clip.grab()
+    writer = _W()
+    for c, _ in CONTROLLERS:
+        r, fr = runs[c]
+        clip.note(c, r.harm, r.t_stop, [(f["t"], f["mower"], f["state"]) for f in fr])
     captions = []
-    with writer.saving(fig, OUT, dpi=100):
+    with contextlib.nullcontext():
         def hold(n_sec, draw):
             for _ in range(int(n_sec * FPS)):
                 draw()
@@ -288,8 +301,54 @@ def main():
                       "If the sensor never detects the child but reports itself healthy,",
                       "a single-sensor filter cannot stop. A second, different sensor helps,",
                       "but failures that blind both at once remain. Not certified; not for real use."]))
-    print("wrote", OUT, "seed", seed)
+    return clip.close()
+
+
+CLIPS = ("overview", "preaction", "stop", "sensors", "handoff", "failure")
+GIF_CUT = {"overview": (14, 12), "preaction": (3, 10), "stop": (1, 10), "sensors": (1, 9),
+           "handoff": (2, 12), "failure": (1, 9)}
+
+
+def make_gif(mp4, gif, start, dur, width=720):
+    import imageio_ffmpeg
+    ff = imageio_ffmpeg.get_ffmpeg_exe()
+    vf = (f"fps=8,scale={width}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];"
+          "[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle")
+    subprocess.run([ff, "-v", "error", "-y", "-ss", str(start), "-t", str(dur), "-i", mp4, "-vf", vf, gif],
+                   check=True)
+
+
+def main():
+    import demo_clips as D
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default="demo_output")
+    ap.add_argument("--only", default="")
+    ap.add_argument("--gif", action="store_true")
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    summ_path = "results/summary.json"
+    S = json.load(open(summ_path))
+    only = [x for x in a.only.split(",") if x] or list(CLIPS)
+    funcs = {"overview": lambda p, S: render_overview(p), "preaction": D.clip_preaction, "stop": D.clip_stop,
+             "sensors": D.clip_sensors, "handoff": D.clip_handoff, "failure": D.clip_failure}
+    man_path = os.path.join(a.out, "demo_manifest.json")
+    manifest = json.load(open(man_path)) if os.path.exists(man_path) else {}
+    import time as _t
+    for name in only:
+        t0 = _t.time()
+        path = os.path.join(a.out, f"{name}.mp4")
+        manifest[name] = funcs[name](path, S)
+        mb = os.path.getsize(path) / 1e6
+        print(f"  {name}.mp4  {manifest[name]['frames'] / FPS:5.1f} s  {mb:4.1f} MB  ({_t.time() - t0:.0f} s to render)",
+              flush=True)
+        if a.gif:
+            st, du = GIF_CUT[name]
+            make_gif(path, os.path.join(a.out, f"{name}.gif"), st, du)
+            print(f"  {name}.gif  {os.path.getsize(os.path.join(a.out, f'{name}.gif')) / 1e6:4.1f} MB", flush=True)
+    with open(man_path, "w") as f:
+        json.dump(manifest, f, indent=1)
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     main()

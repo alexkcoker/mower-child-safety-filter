@@ -25,6 +25,7 @@ from .records import AlertChannel, RecordLog
 
 STOP_MESSAGES = {
     Reason.NO_SAFE: "Person detected near the mower and no safe way to keep mowing: blade off, braked, locked.",
+    Reason.PERSON_CLOSE: "Person detected close to the mower: blade off, braked, locked.",
     Reason.NOGO: "Commanded path would enter a no-go zone: blade off, braked, locked.",
     Reason.SENSOR: "Person-sensor data missing or stale: blade off, braked, locked.",
     Reason.CHECK_FAILED: "A safety check failed internally: blade off, braked, locked.",
@@ -47,7 +48,7 @@ class MowerGateway:
                  sensors=("A",), latency_assumed=None, zones=(), record_log: RecordLog,
                  alerts: AlertChannel, watchdog=None, nvram: NVRAM | None = None,
                  step_records=True, track_memory=4.0, sensor_geom=None, exit_band=1.0,
-                 exit_unseen_s=0.15, exit_v_out=0.2):
+                 exit_unseen_s=0.15, exit_v_out=0.2, soft_cut=False):
         self.__hw = hw
         self.__cap = gateway_cap
         self.__fp = fp
@@ -76,6 +77,13 @@ class MowerGateway:
         self.exit_unseen_s = exit_unseen_s
         self.exit_v_out = exit_v_out
         self.last_rx = {s: None for s in self.sensors}
+        # frozen-sensor check: a frame stamp that stops advancing, or identical
+        # non-empty detections, for longer than stale_after counts as stale
+        self._stamp = {s: None for s in self.sensors}
+        self._stamp_since = {s: None for s in self.sensors}
+        self._dets_sig = {s: None for s in self.sensors}
+        self._dets_since = {s: None for s in self.sensors}
+        self.frozen_sensors = set()
         self.active = None
         self.last_valid_rx = None
         self.last_person_t = None
@@ -90,6 +98,18 @@ class MowerGateway:
         self.shadow_t = None
         self.filter_times = []
         self.now = 0.0
+        # blade pause mode: when no blade-on command is safe, cut the blade and
+        # keep driving if the filter allows it (else brake), without locking.
+        # Lock only when a person is within gp.lock_dist or for the usual faults.
+        self.soft_cut = soft_cut
+        self.soft_off = False          # blade paused by this mode (not by a stop)
+        self._cut_t = None             # time a pause cut was issued, until it takes effect
+        self._restart_t = None         # time a restart was issued, until it takes effect
+        self._restart_ok_since = None
+        self.cut_events = []           # times of blade pauses
+        self.restart_events = []       # times of automatic blade restarts
+        self.last_cut_cause = None
+        self.pause_check_as_spinning = True
         if self.handoff.locked:
             self._safe_hold()
 
@@ -113,6 +133,14 @@ class MowerGateway:
             if r.sensor not in self.last_rx:
                 continue
             self.last_rx[r.sensor] = r.t_deliver
+            st = getattr(r, "stamp", float("nan"))
+            if st == st:                                   # the device reports a frame stamp
+                if self._stamp[r.sensor] is None or st != self._stamp[r.sensor]:
+                    self._stamp[r.sensor], self._stamp_since[r.sensor] = st, r.t_deliver
+            sig = tuple((round(d.x, 6), round(d.y, 6)) for d in r.detections)
+            if not sig or sig != self._dets_sig[r.sensor]:
+                self._dets_since[r.sensor] = r.t_deliver
+            self._dets_sig[r.sensor] = sig
             lat = self.lat_assumed.get(r.sensor, 0.0) if self.__fp.use_latency_comp else 0.0
             t_est = r.t_deliver - lat
             for d in r.detections:
@@ -130,7 +158,17 @@ class MowerGateway:
             t = self.last_rx[s]
             if t is None or now - t > self.gp.stale_after:
                 return False
+            if self._is_frozen(s, now):
+                self.frozen_sensors.add(s)
+                return False
         return True
+
+    def _is_frozen(self, s, now):
+        ss = self._stamp_since[s]
+        if ss is not None and now - ss > self.gp.stale_after:
+            return True
+        ds = self._dets_since[s]
+        return bool(self._dets_sig[s]) and ds is not None and now - ds > self.gp.stale_after
 
     def _edge_margin(self, x, y, pose, geom):
         """Distance (m) from (x, y) to the footprint boundary; <0 outside."""
@@ -180,14 +218,29 @@ class MowerGateway:
             self.last_person_t = now
         return out
 
-    def _mower_view(self):
+    def _mower_view(self, now=None):
         hw = self.__hw
         p = hw.pose
-        return MowerView(p.x, p.y, p.th, p.v, p.w, hw.blade_commanded_on, hw.blade_time_since_cut())
+        on, tsc = hw.blade_commanded_on, hw.blade_time_since_cut()
+        if self._cut_t is not None:
+            if not on:
+                self._cut_t = None
+            elif now is not None and now - self._cut_t <= self.__fp.t_act + 1e-9:
+                # cut issued, not yet effective: the filter already assumes the
+                # cut lands within t_act, so count the spin-down from then
+                on, tsc = False, (now - self._cut_t) - self.__fp.t_act
+            # still on after t_act: treat as on (conservative)
+        if self._restart_t is not None:
+            if on:
+                self._restart_t = None
+            else:
+                on = True                  # restart issued: treat the blade as on already
+        return MowerView(p.x, p.y, p.th, p.v, p.w, on, tsc)
 
     # -- stop path -------------------------------------------------------------
     def _stop(self, now, reason, detail="", cmd_id=None):
         self.__hw.command_stop(self.__cap)            # 1. execute first
+        self.soft_off, self._restart_t, self._restart_ok_since = False, None, None
         first = self.handoff.trigger_stop(now, reason)  # 2. state
         self.active = None
         self.events.append((now, reason))
@@ -354,13 +407,44 @@ class MowerGateway:
         else:
             v_nom, w_nom = float(cmd["v"]), float(cmd["w"])
         if getattr(self.controller, "checks_sensors", True) and not self.sensors_healthy(now):
-            return self._stop(now, Reason.SENSOR, "sensor data missing or stale",
+            return self._stop(now, Reason.SENSOR, "sensor data frozen" if self.frozen_sensors
+                              else "sensor data missing or stale",
                               cmd["id"] if cmd else None)
-        m = self._mower_view()
+        m = self._mower_view(now)
         tracks = self._track_views(now)
+        if self.soft_cut and tracks:
+            near = min(math.hypot(t.x - m.x, t.y - m.y) for t in tracks) - self.__fp.mower_radius
+            if near < self.gp.lock_dist:
+                return self._stop(now, Reason.PERSON_CLOSE, f"person {near:.2f} m from mower body",
+                                  cmd["id"] if cmd else None)
         import time as _t
         t0 = _t.perf_counter()
-        d = self.controller.decide(m, v_nom, w_nom, tracks, self.zones)
+        d = None
+        if self.soft_cut and self.soft_off and self._restart_t is None and not hw.blade_spinning():
+            # automatic restart: only after blade-on commands have been allowed
+            # for restart_hold_s without a break
+            m_on = MowerView(m.x, m.y, m.th, m.v, m.w, True, m.t_since_cut)
+            d_on = self.controller.decide(m_on, v_nom, w_nom, tracks, self.zones)
+            if d_on.action in ("NOMINAL", "MODIFIED"):
+                if self._restart_ok_since is None:
+                    self._restart_ok_since = now
+                if now - self._restart_ok_since >= self.gp.restart_hold_s - 1e-9:
+                    hw.command_blade(self.__cap, True)
+                    self._restart_t, self.soft_off, self._restart_ok_since = now, False, None
+                    self.restart_events.append(now)
+                    self.log.defer({"kind": "event", "t": now, "reason": "BLADE_RESTARTED"})
+                    d = d_on
+            else:
+                self._restart_ok_since = None
+        if d is None:
+            if self.soft_cut and self.soft_off and self.pause_check_as_spinning:
+                # paused: drive only where it would be safe even with the blade
+                # spinning (the full blade-on stopping horizon), so a paused mower
+                # is never less cautious than a mowing one
+                m_chk = MowerView(m.x, m.y, m.th, m.v, m.w, True, m.t_since_cut)
+                d = self.controller.decide(m_chk, v_nom, w_nom, tracks, self.zones)
+            else:
+                d = self.controller.decide(m, v_nom, w_nom, tracks, self.zones)
         self.filter_times.append(_t.perf_counter() - t0)
         self.last_decision = d
         if d.action == "BACKUP" and self.shadow and self.shadow_t is None \
@@ -371,7 +455,30 @@ class MowerGateway:
             self.shadow_t = now
             from .baselines import NoFilter
             self.controller = NoFilter(self.__fp)
+            self.soft_cut = False
             d = Decision(v_nom, w_nom, "NOMINAL", d.H, "SHADOW", 1)
+            self.last_decision = d
+        if self.soft_cut and d.action == "BACKUP" and d.reason == "STOP_NO_SAFE_OPTION":
+            # no safe blade-on command: pause the blade (no lock)
+            if m.blade_on:
+                if self.attribute_stops and not self.cut_events and hasattr(self.controller, "attribute"):
+                    self.last_cut_cause = self.controller.attribute(m, v_nom, w_nom, tracks)
+                hw.command_blade(self.__cap, False)
+                self._cut_t, self.soft_off, self._restart_t = now, True, None
+                self._restart_ok_since = None
+                self.cut_events.append(now)
+                self.log.defer({"kind": "event", "t": now, "reason": "BLADE_PAUSED", "detail": f"H={d.H:.3f}"})
+                # brake: the same commands as the stop, without the lock
+                d = Decision(0.0, 0.0, "PAUSE", d.H, "BLADE_PAUSED_BRAKE", 0)
+            else:
+                # blade already off or spinning down: brake (the backup) without locking
+                d = Decision(0.0, 0.0, "PAUSE", d.H, "BRAKE_BLADE_OFF", 0)
+            self.last_decision = d
+        elif self.soft_cut and self.soft_off and d.action in ("NOMINAL", "MODIFIED") and \
+                (hw.blade_spinning() or self._cut_t is not None):
+            # drive again only once the blade-stopped signal confirms the blade has
+            # stopped (not on the assumed spin-down time)
+            d = Decision(0.0, 0.0, "PAUSE", d.H, "BLADE_SPINNING_DOWN", d.n_candidates_ok)
             self.last_decision = d
         if d.action == "BACKUP":
             if self.attribute_stops and d.reason == "STOP_NO_SAFE_OPTION" and \

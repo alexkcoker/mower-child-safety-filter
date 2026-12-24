@@ -25,9 +25,12 @@ BEHAVIOURS = ("runs_at", "crossing", "dart", "zigzag", "stop_and_go", "falls", "
 
 
 def cfg_for(controller, **kw):
-    from ..baselines import PCBF_VARIANTS
+    from ..baselines import PCBF_VARIANTS, SOFT_VARIANTS
     n_s = 2 if controller == "pcbf2" else 1
-    var = PCBF_VARIANTS.get(controller)
+    base = SOFT_VARIANTS.get(controller)
+    if base is not None:
+        kw["soft_cut"] = True
+    var = PCBF_VARIANTS.get(base or controller)
     if var is not None and controller != "pcbf":
         over, ex = var
         kw["fp"] = kw.get("fp", FilterParams()).with_(**over)
@@ -315,10 +318,10 @@ def classify(cfg: TrialConfig, seed: int):
     if not base.harm:
         return "no_harm"
     pid = base.harm_pid
-    vis = run_trial(replace(cfg, controller="none", oracle="visible", oracle_pid=pid), seed)
+    vis = run_trial(replace(cfg, controller="none", soft_cut=False, oracle="visible", oracle_pid=pid), seed)
     if pid in vis.harmed_pids:
         return "a_unavoidable"
-    dl = run_trial(replace(cfg, controller="none", oracle="delivered", oracle_pid=pid), seed)
+    dl = run_trial(replace(cfg, controller="none", soft_cut=False, oracle="delivered", oracle_pid=pid), seed)
     if math.isnan(dl.t_oracle_fired):
         return "b_perception_never_told"
     if pid in dl.harmed_pids:
@@ -427,4 +430,84 @@ def tight_jobs(n_main=5000, n_day4=5000, n_comb=10000):
     for idx in range(n_comb):
         jobs.append(({"suite": "combined", "idx": idx, "controller": "pcbf_tight"},
                      cfg_for("pcbf_tight", **sample_combined(idx)), [REPORT_BASE + 5_000_000 + idx]))
+    return jobs
+
+
+# ------------------------------------------------------------------ blade pause mode
+SOFT_CONTROLLERS = ("pcbf_soft", "pcbf_tight_soft")
+SOFT_FULL = "pcbf_tight_soft"        # also run on the main, day-4 and combined suites
+
+
+def soft_jobs(n_cell=200, n_turn_cell=100, n_harm=5000, n_main=5000, n_day4=5000, n_comb=10000):
+    """Blade pause mode with exactly the seeds of the nuisance suite (grid and
+    harm tests) and of the main, day-4 and combined suites, so every number
+    pairs one-to-one with the stored results of the stop-and-lock filters."""
+    B = 7_000_000
+    jobs = []
+    for tb in NUIS_BLADES:
+        for oi, off in enumerate(NUIS_OFFSETS):
+            for si, sp in enumerate(NUIS_SPEEDS):
+                for sc, n, base in (("passes", n_cell, 0), ("pass_turn", n_turn_cell, 100_000)):
+                    for c in SOFT_CONTROLLERS:
+                        cfg = cfg_for(c, scenario=sc, pass_offset=(off, off), child_speed=(sp, sp),
+                                      hindsight=True, **_blade(tb))
+                        jobs.append(({"suite": "nuis_grid", "scenario": sc, "controller": c, "value": tb,
+                                      "factor": off, "case": sp}, cfg,
+                                     seeds(B + base + oi * 2_000 + si * 500, n)))
+        for k, sc in enumerate(("runs_at", "dart", "pass_turn")):
+            for c in SOFT_CONTROLLERS:
+                cfg = cfg_for(c, scenario=sc, hindsight=(sc == "pass_turn"), **_blade(tb))
+                jobs.append(({"suite": "nuis_harm", "scenario": sc, "controller": c, "value": tb}, cfg,
+                             seeds(B + 200_000 + k * 20_000, n_harm)))
+    c = SOFT_FULL
+    for i, sc in enumerate(MAIN):
+        jobs.append(({"suite": "main", "scenario": sc, "controller": c},
+                     cfg_for(c, scenario=sc), seeds(i * 100_000, n_main)))
+    for i, (case, kw) in enumerate(day4_cases().items()):
+        jobs.append(({"suite": "day4", "case": case, "controller": c},
+                     cfg_for(c, **kw), seeds(1_000_000 + i * 50_000, n_day4)))
+    for idx in range(n_comb):
+        jobs.append(({"suite": "combined", "idx": idx, "controller": c},
+                     cfg_for(c, **sample_combined(idx)), [REPORT_BASE + 5_000_000 + idx]))
+    return jobs
+
+
+# ------------------------------------------------------------------ extra baselines and frozen sensor
+EXTRA_FIXED = ("fixed8", "fixed9", "fixed10", "fixed12")
+
+
+def frozen_cases():
+    A = SENSOR_A
+    return {"Sensor frozen, nobody near": dict(scenario="none", n_people=0, early_stop=False,
+                                               sensor_a=A.with_(freeze_at=2.0)),
+            "Sensor frozen while a child runs at the mower": dict(scenario="runs_at", sensor_a=A.with_(freeze_at=1.0)),
+            "Sensor frozen just before a sudden turn": dict(scenario="dart", sensor_a=A.with_(freeze_at=1.0))}
+
+
+def extra_jobs(n_cell=200, n_harm=5000, n_main=5000, n_frozen=2000):
+    """Fixed-distance stops at 8, 9, 10 and 12 m on the same seeds as the
+    passing grid and harm tests (1.5 s blade) and the main suite, and the
+    frozen-sensor cases."""
+    B = 7_000_000
+    jobs = []
+    tb = 1.5
+    for oi, off in enumerate(NUIS_OFFSETS):
+        for si, sp in enumerate(NUIS_SPEEDS):
+            for c in EXTRA_FIXED:
+                cfg = cfg_for(c, scenario="passes", pass_offset=(off, off), child_speed=(sp, sp),
+                              hindsight=True, **_blade(tb))
+                jobs.append(({"suite": "nuis_grid", "scenario": "passes", "controller": c, "value": tb,
+                              "factor": off, "case": sp}, cfg, seeds(B + oi * 2_000 + si * 500, n_cell)))
+    for k, sc in enumerate(("runs_at", "dart", "pass_turn")):
+        for c in EXTRA_FIXED:
+            jobs.append(({"suite": "nuis_harm", "scenario": sc, "controller": c, "value": tb},
+                         cfg_for(c, scenario=sc, **_blade(tb)), seeds(B + 200_000 + k * 20_000, n_harm)))
+    for i, sc in enumerate(MAIN):
+        for c in ("fixed9", "fixed10", "fixed12"):
+            jobs.append(({"suite": "main", "scenario": sc, "controller": c},
+                         cfg_for(c, scenario=sc), seeds(i * 100_000, n_main)))
+    for i, (case, kw) in enumerate(frozen_cases().items()):
+        for c in ("pcbf", "pcbf2", "pcbf_tight", "pcbf_tight_soft"):
+            jobs.append(({"suite": "frozen", "case": case, "controller": c}, cfg_for(c, **kw),
+                         seeds(8_000_000 + i * 10_000, n_frozen)))
     return jobs

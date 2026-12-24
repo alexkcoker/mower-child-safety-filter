@@ -39,6 +39,7 @@ class Reading:
     t_deliver: float
     t_true: float                  # true exposure time: simulator only
     detections: list
+    stamp: float = float("nan")    # the device's own frame timestamp (frozen sensor: stops advancing)
 
 
 @dataclass
@@ -105,6 +106,11 @@ class Sensor:
         sp = self.sp
         if self.in_dropout(t):
             return
+        if sp.freeze_at >= 0 and t >= sp.freeze_at and getattr(self, "_last", None) is not None:
+            # frozen sensor: the driver keeps re-sending its last frame
+            last = self._last
+            self.queue.append(Reading(sp.name, t + sp.latency, t, list(last.detections), last.stamp))
+            return
         if self.common_blind and self.common_blind[0] <= t < self.common_blind[1]:
             return  # common-cause failure: no data from this sensor either
         dets = []
@@ -136,7 +142,8 @@ class Sensor:
                     a = mower.th + self.rng.uniform(-half, half)
                     dets.append(Detection(mower.x + r * math.cos(a), mower.y + r * math.sin(a),
                                           sp.sigma, sp.name, false=True))
-        self.queue.append(Reading(sp.name, t + sp.latency, t, dets))
+        self._last = Reading(sp.name, t + sp.latency, t, dets, t)
+        self.queue.append(self._last)
 
     def deliver(self, t):
         out = []

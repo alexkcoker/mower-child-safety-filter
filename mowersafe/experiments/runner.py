@@ -17,7 +17,8 @@ FIELDS = ("harm", "t_harm", "harm_kind", "min_dist_hazard", "stopped", "t_stop",
           "nogo_violation", "max_child_speed", "modified_steps", "steps",
           "stop_label", "stop_label_strict", "stop_margin_inner", "stop_cause", "stop_cause_flags",
           "stop_limit", "stop_track_age", "stop_vel_valid", "t_first_modified",
-          "stop_hindsight", "t_danger_lead")
+          "stop_hindsight", "t_danger_lead",
+          "n_cuts", "t_cut", "n_restarts", "pause_s", "cut_label", "cut_cause", "cut_hindsight", "cut_lead")
 
 
 def _row(res, keep_ms):
@@ -50,6 +51,25 @@ def hindsight(cfg, seed, res):
         res.t_danger_lead = sh.t_danger_after - res.t_stop
 
 
+def hindsight_cut(cfg, seed, res):
+    """Same counterfactual for the first blade pause (blade pause mode)."""
+    if res.cut_label == "needed":
+        res.cut_hindsight, res.cut_lead = "needed_now", 0.0
+        return
+    sh = run_trial(replace(cfg, shadow=True), seed)
+    if math.isnan(sh.t_shadow_stop) or abs(sh.t_shadow_stop - res.t_cut) > 1e-6:
+        res.cut_hindsight = "mismatch"
+        return
+    if math.isnan(sh.t_danger_after) and res.t_cut >= cfg.world.episode_s - 1.5 * cfg.world.dt:
+        res.cut_hindsight = "episode_end"
+        return
+    if math.isnan(sh.t_danger_after):
+        res.cut_hindsight = "unneeded"
+    else:
+        res.cut_hindsight = "needed_later"
+        res.cut_lead = sh.t_danger_after - res.t_cut
+
+
 def _work(job):
     label, cfg, seeds, keep_ms = job
     out = []
@@ -57,6 +77,8 @@ def _work(job):
         res = run_trial(cfg, s)
         if cfg.label_stops and res.stop_reason == "STOP_NO_SAFE_OPTION" and getattr(cfg, "hindsight", False):
             hindsight(cfg, s, res)
+        if cfg.label_stops and getattr(cfg, "soft_cut", False) and res.n_cuts > 0 and getattr(cfg, "hindsight", False):
+            hindsight_cut(cfg, s, res)
         row = _row(res, keep_ms)
         row["seed"] = s
         row.update(label)

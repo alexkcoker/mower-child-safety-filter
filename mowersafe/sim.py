@@ -62,6 +62,7 @@ class TrialConfig:
     dropout_both: bool = False            # dropout hits every sensor (common cause)
     exit_tracks: bool = False             # drop tracks seen leaving the sensor footprint (RESULTS §8, §9)
     exit_v_out: float = 0.2               # ... if their outward speed when last seen exceeds this (m/s, chosen on dev seeds)
+    soft_cut: bool = False                # blade pause mode: pause the blade instead of stop+lock (RESULTS section 10)
     oracle: str = "none"                  # none | visible | delivered (failure analysis)
     oracle_pid: int = -1                  # person the oracle reacts to (-1 = anyone)
     record: bool = False
@@ -297,9 +298,19 @@ class TrialResult:
     t_danger_after: float = float("nan")     # counterfactual run: first time a person was in danger
     stop_hindsight: str = ""                 # needed_now | needed_later | unneeded (filled by the runner)
     t_danger_lead: float = float("nan")      # seconds from the stop until someone was in danger
+    n_cuts: int = 0                          # blade pauses (blade pause mode only)
+    t_cut: float = float("nan")              # time of the first blade pause
+    n_restarts: int = 0                      # automatic blade restarts
+    t_restart: float = float("nan")          # time of the first automatic restart
+    pause_s: float = 0.0                     # seconds with the blade paused by this mode
+    cut_label: str = ""                      # truth label of the first pause (as stop_label)
+    cut_cause: str = ""                      # primary term behind the first pause
+    cut_hindsight: str = ""                  # needed_now | needed_later | unneeded (filled by the runner)
+    cut_lead: float = float("nan")
 
 
-def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=None):
+def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=None, input_log=None,
+              input_log_description=""):
     ss = np.random.SeedSequence(seed)
     r_world, r_a, r_b, r_hw, r_fault = (np.random.default_rng(s) for s in ss.spawn(5))
     wp = cfg.world
@@ -335,11 +346,15 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
     gw = MowerGateway(hw, gw_cap, controller, auth, fp=fp, gp=cfg.gp,
                       sensors=[s.sp.name for s in sensors], latency_assumed=lat_assumed,
                       zones=mapped_zones, record_log=rlog, alerts=alerts, watchdog=wd,
-                      nvram=NVRAM(), track_memory=P("track_memory"), exit_v_out=cfg.exit_v_out,
+                      nvram=NVRAM(), track_memory=P("track_memory"), exit_v_out=cfg.exit_v_out, soft_cut=cfg.soft_cut,
                       sensor_geom={s.sp.name: (s.sp.range_m, s.sp.fov_deg) for s in sensors}
                       if cfg.exit_tracks else None)
     gw.attribute_stops = cfg.label_stops and not cfg.shadow
     gw.shadow = cfg.shadow
+    if input_log:
+        # replay log (docs/LOG_FORMAT.md): every gateway input and decision
+        from .replay import RecordingGateway
+        gw = RecordingGateway(gw, hw, input_log, input_log_description)
     gt = GroundTruthLog(FileSink(gt_path)) if gt_path else None
     planner = Planner(planner_src, wp.v_nominal)
     people = build_people(cfg, r_world, wp.v_nominal)
@@ -478,6 +493,15 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
                       "blade_spinning": hw.blade_spinning(),
                       "people": [[pr.x, pr.y, pr.vx, pr.vy, pr.kind, pr.behaviour] for pr in people],
                       "harm": res.harm})
+        if gw.soft_off:
+            res.pause_s += dt
+        if gw.cut_events and math.isnan(res.t_cut):
+            res.t_cut = gw.cut_events[0]
+            if cfg.label_stops and not cfg.shadow:
+                from .danger import label, truth_fp
+                res.cut_label = label(snap[0], snap[1], truth_fp(fp, wp), extra_delay=wp.dt)[0]
+                if gw.last_cut_cause:
+                    res.cut_cause = gw.last_cut_cause["primary"]
         if gw.events and not res.stopped:
             res.stopped = True
             res.t_stop, res.stop_reason = gw.events[0]
@@ -490,6 +514,11 @@ def run_trial(cfg: TrialConfig, seed: int, gt_path=None, log_path=None, frames=N
         if cfg.early_stop and not people and k > 40 and not true_zones and frames is None:
             break
     res.steps = k + 1
+    if input_log:
+        gw.close()
+    res.n_cuts, res.n_restarts = len(gw.cut_events), len(gw.restart_events)
+    if gw.restart_events:
+        res.t_restart = gw.restart_events[0]
     if alerts.delivered:
         res.t_alert = alerts.delivered[0]["t"]
     res.alerts = len(alerts.delivered)

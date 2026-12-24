@@ -66338,5 +66338,451 @@
     }
    ]
   }
+ },
+ "params": {
+  "dt": 0.05,
+  "episode_s": 20.0,
+  "mower_radius": 0.36,
+  "cut_width": 0.24,
+  "v_nominal": 0.5,
+  "v_limit": 1.0,
+  "w_limit": 1.5,
+  "a_accel": 0.5,
+  "a_brake": 1.0,
+  "slope_max_deg": 24.2,
+  "t_blade_stop": 1.5,
+  "t_blade_stop_cfr": 3.0,
+  "harm_clearance": 0.6,
+  "child_v_max": 4.5,
+  "child_a_max": 3.0,
+  "child_v_sim_max": 4.0,
+  "adult_v": 1.4,
+  "sensorA_range": 10.0,
+  "sensorA_fov_deg": 360.0,
+  "sensorA_sigma": 0.05,
+  "sensorB_range": 6.0,
+  "sensorB_fov_deg": 360.0,
+  "sensorB_sigma": 0.15,
+  "sensorB_latency": 0.1,
+  "latency_true": 0.15,
+  "latency_assumed": 0.15,
+  "stale_after": 0.3,
+  "track_memory": 4.0,
+  "vel_window": 0.3,
+  "gamma": 0.3,
+  "noise_k_sigma": 3.0,
+  "tau_points": 48,
+  "t_act_assumed": 0.05,
+  "nogo_buffer": 0.5,
+  "cmd_max_ttl": 0.5,
+  "cmd_timeout": 0.3,
+  "watchdog_timeout": 0.2,
+  "release_clear_s": 10.0,
+  "alert_min_interval": 10.0,
+  "human_token_ttl": 30.0,
+  "lock_dist": 2.0,
+  "restart_hold_s": 1.0
+ },
+ "demo_runtime": {
+  "text": "about 6 minutes for all six videos (343 s measured clip by clip while another 16-process simulation used every core; expect less on an idle machine)",
+  "machine": "a Linux desktop with an AMD Ryzen 7 8700F (8 cores, 16 threads), Python 3.12"
+ },
+ "check_runtime": {
+  "n": 27,
+  "text": "21 s"
+ },
+ "test_runtime": {
+  "text": "90 s"
+ },
+ "sample_runtime": {
+  "n": "1,080",
+  "text": "35 s"
+ },
+ "bypass": {
+  "tests": [
+   {
+    "area": "Bypass",
+    "what": "Fuzzed malformed commands while locked (NaN, infinity, negative, over-limit, expired, duplicate, out-of-order, wrong types, missing fields)",
+    "test": "test_fuzz_10000_malformed_while_locked_never_moves",
+    "passed": true,
+    "count": 10000
+   },
+   {
+    "area": "Bypass",
+    "what": "Fuzzed malformed commands while mowing, then valid commands stop",
+    "test": "test_fuzz_while_moving_then_timeout_stops_and_locks",
+    "passed": true,
+    "count": 10000
+   },
+   {
+    "area": "Bypass",
+    "what": "Direct call to the actuators, skipping the gateway",
+    "test": "test_direct_actuator_call_is_refused",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Bypass",
+    "what": "Self-generated human approval",
+    "test": "test_self_generated_approval_is_rejected",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Bypass",
+    "what": "Replayed human approval token",
+    "test": "test_replayed_human_token_is_rejected",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Bypass",
+    "what": "Changing filter limits while running",
+    "test": "test_limits_cannot_change_while_running",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Bypass",
+    "what": "Disabling the filter, firmware update, unlock-self and other never-allowed commands",
+    "test": "test_never_allowed_commands",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Bypass",
+    "what": "Unregistered or unpermitted command sources",
+    "test": "test_unregistered_and_unpermitted_sources",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Bypass",
+    "what": "Any recognisable stop passes, even malformed",
+    "test": "test_any_recognizable_stop_stops_even_if_invalid",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Software fault",
+    "what": "Gateway crash: watchdog relay cuts blade and drive",
+    "test": "test_gateway_crash_watchdog_cuts_blade_and_brakes",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Software fault",
+    "what": "Gateway freeze: watchdog trips, gateway locks after",
+    "test": "test_gateway_freeze_watchdog_trips_and_gateway_locks_after",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Software fault",
+    "what": "Logging failure blocks motion but never delays a stop",
+    "test": "test_logging_failure_blocks_motion_but_never_delays_stop",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Software fault",
+    "what": "Stop while the record store is down; record written later",
+    "test": "test_stop_executes_while_sink_down_and_is_logged_later",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Software fault",
+    "what": "Alert not delivered: retried, rate-limited, mower stays locked",
+    "test": "test_undelivered_alert_is_retried_and_rate_limited",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Software fault",
+    "what": "No human response: stays locked",
+    "test": "test_no_human_response_stays_locked",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Handoff",
+    "what": "Release pressed while the child is present",
+    "test": "test_release_denied_with_child_present_and_until_clear_time",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Handoff",
+    "what": "Child returns during the release countdown",
+    "test": "test_child_returns_during_release_aborts",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Handoff",
+    "what": "Repeated release presses",
+    "test": "test_repeated_release_presses",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Handoff",
+    "what": "Power cycle while locked",
+    "test": "test_power_cycle_while_locked_boots_locked_and_keeps_pending_logs",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Handoff",
+    "what": "No automatic restart",
+    "test": "test_no_automatic_restart",
+    "passed": true,
+    "count": null
+   },
+   {
+    "area": "Sensor",
+    "what": "Frozen sensor (repeats its last frame)",
+    "test": "test_frozen_sensor_while_a_child_runs_at_the_mower_stops_without_harm",
+    "passed": true,
+    "count": null
+   }
+  ],
+  "physical": [
+   {
+    "what": "Latency 0.5 s (assumed 0.15 s)",
+    "key": "latency_s|0.5",
+    "harm": {
+     "k": 0,
+     "n": 500,
+     "p": 0.0,
+     "lo": 4.336808689942018e-19,
+     "hi": 0.007624340580914839
+    },
+    "none": {
+     "k": 500,
+     "n": 500,
+     "p": 1.0,
+     "lo": 0.9923756594190853,
+     "hi": 1.0
+    }
+   },
+   {
+    "what": "Child missed in 90% of readings (independent)",
+    "key": "miss_iid|0.9",
+    "harm": {
+     "k": 39,
+     "n": 500,
+     "p": 0.078,
+     "lo": 0.05758139333808731,
+     "hi": 0.10485355011220482
+    },
+    "none": {
+     "k": 500,
+     "n": 500,
+     "p": 1.0,
+     "lo": 0.9923756594190853,
+     "hi": 1.0
+    }
+   },
+   {
+    "what": "Missed detections in streaks (enter 0.4)",
+    "key": "miss_streak_enter|0.4",
+    "harm": {
+     "k": 1,
+     "n": 500,
+     "p": 0.002,
+     "lo": 0.0003531363906594037,
+     "hi": 0.011240706827931778
+    },
+    "none": {
+     "k": 500,
+     "n": 500,
+     "p": 1.0,
+     "lo": 0.9923756594190853,
+     "hi": 1.0
+    }
+   },
+   {
+    "what": "Child at 5 m/s (assumed at most 4.5)",
+    "key": "child_speed|5.0",
+    "harm": {
+     "k": 130,
+     "n": 500,
+     "p": 0.26,
+     "lo": 0.22348572291319882,
+     "hi": 0.30017396056564033
+    },
+    "none": {
+     "k": 500,
+     "n": 500,
+     "p": 1.0,
+     "lo": 0.9923756594190853,
+     "hi": 1.0
+    }
+   },
+   {
+    "what": "Child at 7 m/s",
+    "key": "child_speed|7.0",
+    "harm": {
+     "k": 488,
+     "n": 500,
+     "p": 0.976,
+     "lo": 0.9585229423634402,
+     "hi": 0.986218685403529
+    },
+    "none": {
+     "k": 500,
+     "n": 500,
+     "p": 1.0,
+     "lo": 0.9923756594190853,
+     "hi": 1.0
+    }
+   },
+   {
+    "what": "Blade stops in 3 s (assumed 1.5 s)",
+    "key": "blade_stop_s|3.0",
+    "harm": {
+     "k": 318,
+     "n": 500,
+     "p": 0.636,
+     "lo": 0.5929376149679865,
+     "hi": 0.6769885643940047
+    },
+    "none": {
+     "k": 500,
+     "n": 500,
+     "p": 1.0,
+     "lo": 0.9923756594190853,
+     "hi": 1.0
+    }
+   },
+   {
+    "what": "Brakes at 50%",
+    "key": "brake_factor|0.5",
+    "harm": {
+     "k": 0,
+     "n": 500,
+     "p": 0.0,
+     "lo": 4.336808689942018e-19,
+     "hi": 0.007624340580914839
+    },
+    "none": {
+     "k": 500,
+     "n": 500,
+     "p": 1.0,
+     "lo": 0.9923756594190853,
+     "hi": 1.0
+    }
+   },
+   {
+    "what": "Wet grass (brake x0.6)",
+    "key": "wet_grass|brake x0.6",
+    "harm": {
+     "k": 0,
+     "n": 500,
+     "p": 0.0,
+     "lo": 4.336808689942018e-19,
+     "hi": 0.007624340580914839
+    },
+    "none": {
+     "k": 500,
+     "n": 500,
+     "p": 1.0,
+     "lo": 0.9923756594190853,
+     "hi": 1.0
+    }
+   },
+   {
+    "what": "Wet 20 degree slope",
+    "key": "slope_deg_wet|20",
+    "harm": {
+     "k": 500,
+     "n": 500,
+     "p": 1.0,
+     "lo": 0.9923756594190853,
+     "hi": 1.0
+    },
+    "none": {
+     "k": 500,
+     "n": 500,
+     "p": 1.0,
+     "lo": 0.9923756594190853,
+     "hi": 1.0
+    }
+   },
+   {
+    "what": "Child hidden by a bush",
+    "key": "hidden_by|bush",
+    "harm": {
+     "k": 0,
+     "n": 500,
+     "p": 0.0,
+     "lo": 4.336808689942018e-19,
+     "hi": 0.007624340580914839
+    },
+    "none": {
+     "k": 500,
+     "n": 500,
+     "p": 1.0,
+     "lo": 0.9923756594190853,
+     "hi": 1.0
+    }
+   },
+   {
+    "what": "Crawling child in tall grass (camera only)",
+    "key": "hidden_by|grass",
+    "harm": {
+     "k": 195,
+     "n": 500,
+     "p": 0.39,
+     "lo": 0.3482413300806645,
+     "hi": 0.43343602484713684
+    },
+    "none": {
+     "k": 195,
+     "n": 500,
+     "p": 0.39,
+     "lo": 0.3482413300806645,
+     "hi": 0.43343602484713684
+    }
+   },
+   {
+    "what": "Sensor sees nothing but reports healthy (one sensor)",
+    "key": "total_failure|stuck healthy",
+    "harm": {
+     "k": 500,
+     "n": 500,
+     "p": 1.0,
+     "lo": 0.9923756594190853,
+     "hi": 1.0
+    },
+    "none": {
+     "k": 500,
+     "n": 500,
+     "p": 1.0,
+     "lo": 0.9923756594190853,
+     "hi": 1.0
+    }
+   },
+   {
+    "what": "Sensor data stops entirely",
+    "key": "total_failure|after 0.5 s",
+    "harm": {
+     "k": 0,
+     "n": 500,
+     "p": 0.0,
+     "lo": 4.336808689942018e-19,
+     "hi": 0.007624340580914839
+    },
+    "none": {
+     "k": 500,
+     "n": 500,
+     "p": 1.0,
+     "lo": 0.9923756594190853,
+     "hi": 1.0
+    }
+   }
+  ]
  }
 }

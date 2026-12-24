@@ -1,83 +1,126 @@
-# mowersafe: a predictive child-safety gateway for a robot mower (simulation)
+# Mower child-safety filter: stop a robot mower before a child can be hurt (simulation)
 
-A robot mower must be harmless before a child running onto the lawn can reach it, and only a person may restart it. This repository contains:
+**A safety filter that sits between a robot mower's planner and its motors, checks every command before it runs, stops the mower when a child could reach it before the blade and wheels stop, and then hands control to a person.** Everything here is a simulation; nothing has been tested on a real mower, and nothing here is certified or ready for real use.
 
-* a simulator of a mower, its blade, children and adults, and failing sensors;
-* a **predictive control barrier function (CBF)** filter;
-* a **MowerGateway** that is the only path to the simulated mower;
-* tests that try to break it;
-* an experiment harness that regenerates every number in `submission/`.
+[![CI](https://github.com/alexkcoker/mower-child-safety-filter/actions/workflows/ci.yml/badge.svg)](https://github.com/alexkcoker/mower-child-safety-filter/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/alexkcoker/mower-child-safety-filter)
 
-**Simulation only.** No real mower, blade, sensor, network or person is involved. Nothing here is certified, proven safe or ready for real use.
+[![Overview: no filter, a fixed 5 m stop and the predictive filter side by side (simulation)](docs/media/overview.gif)](https://alexkcoker.github.io/mower-child-safety-filter/media/overview.mp4)
 
-Submission for the Drawerrr *AI mobility safety challenge*. Documents are in [`submission/`](submission/): [OVERVIEW](submission/OVERVIEW.md), [TECHNICAL](submission/TECHNICAL.md), [RESULTS](submission/RESULTS.md), [SAFETY_CASE](submission/SAFETY_CASE.md), [LIMITATIONS](submission/LIMITATIONS.md), [REPRODUCE](submission/REPRODUCE.md), and a [demo video](submission/demo/demo.mp4).
+**[Watch the demos](https://alexkcoker.github.io/mower-child-safety-filter/)** · **[Run it in 1 command](#run-it-yourself)** · **[Results](docs/RESULTS.md)** · [Technical details](docs/TECHNICAL.md) · [Limitations](docs/LIMITATIONS.md)
 
 ## Project overview
 
-Children can outrun robot mowers, and blades spin on after cut-off. A stop that waits until a child is "close" is often too late. We put every command through one gateway that checks, every 50 ms, whether starting to stop *now* would still leave the mower stopped, with its blade at rest, before any motion the child is capable of could reach it. If not, it cuts the blade, brakes and locks until a person releases it at the mower.
+**The problem.** A robot mower's blade keeps spinning for about a second after cut-off, and a running child is several times faster than the mower, so "stop when a child is close" is often too late. Sensors also fail silently: in 2024 the UK recalled Honda Miimo robot mowers because "the sensor may not detect objects in its path" ([recall 2407-0132](https://www.gov.uk/product-safety-alerts-reports-recalls/product-recall-honda-miimo-robotic-lawn-mower-2407-0132)).
 
-## Challenge approach: where the safeguard acts
+**The safeguard.** Every command to the mower goes through one gateway. Before each movement, a *control barrier function* (CBF: a number H that must stay non-negative for the system to be safe) computes the closest any child could get, moving within assumed limits (at most 4.5 m/s and 3.0 m/s²), while the mower brakes and its blade spins down. If no command keeps H ≥ 0, the mower cuts the blade, brakes and locks. Missing, stale or frozen sensor data also stops it. Only a person at the mower can release it.
 
+**Headline result (simulation, held-out seeds).** When a child runs at the mower, the predictive filter's harm was 0 of 5,000 (95% upper bound 0.08%), against 100.0% with no filter, 83.4% with a fixed 5 m stop and 0.3% with a fixed 8 m stop. **On these main tests a fixed 8 m stop nearly matches the filter, and both stop for every child who passes within the test distances.** The filter's advantage shows when conditions are worse than a fixed distance was tuned for (simulation, 500 runs each): with a child running at 4.5 m/s, the fixed 8 m stop harmed 100.0% of runs and the filter 0 of 500 (95% upper bound 0.76%); with 0.5 s of sensor latency, 32.4% against 0 of 500 (95% upper bound 0.76%); with a blade that takes 2 s to stop, 41.4% against 7.4%. Zero harm in a finite number of trials is not zero risk; the bracket is the 95% upper bound.
+
+## Challenge approach
+
+In plain language: the gateway is the only path to the motors. It checks each command in a fixed order, and a stop skips the queue. The filter looks ahead: "if I start stopping now, could any child motion within the limits reach the mower before it is harmless?" If yes for every command it could choose, it stops now.
+
+```mermaid
+flowchart LR
+  P[Planner] -->|command| V[validate] --> A[authorize] --> C["CBF check<br/>(predictive margin H)"] --> L[log] --> X[execute] --> M[(Mower motors and blade)]
+  S[Sensors] -->|readings, health, freshness| C
+  E[Any stop command] -->|skips the queue, logged after| X
+  W[Watchdog relay] -->|no heartbeat: cut blade and drive| M
+  B[Physical stop button] --> W
+  X -.->|after a stop| H["Locked: AWAITING_PERSON<br/>(release by a person only)"]
 ```
-planner / app / agent ──► MowerGateway ──► (simulated) mower actuators
-                          validate → authorize → predictive CBF + no-go → log → execute
-                          stop: execute first, log after (never delayed)
-                          watchdog: separate path, cuts blade if the gateway goes silent
-                          handoff: MOWING → STOPPING → LOCKED → AWAITING_PERSON → MOWING (person only)
-```
 
-The safeguard acts **before** each movement is committed. It re-checks the active command every tick against fresh perception, and it stops the mower before the child can arrive, not after contact.
+| Example approach (challenge page) | Where it is in the code | Tests | Demo |
+|---|---|---|---|
+| Pre-action safety checks and hard boundaries | [`gateway.py`](mowersafe/gateway.py) (validate -> authorize -> CBF -> log -> execute), [`filter.py`](mowersafe/filter.py) (predictive CBF, no-go zones) | [`test_barrier.py`](tests/test_barrier.py), [`test_property.py`](tests/test_property.py), [`test_gateway.py`](tests/test_gateway.py) | [GIF](docs/media/preaction.gif) |
+| Reliable stop and human override | [`gateway.py`](mowersafe/gateway.py) (stop path), [`watchdog.py`](mowersafe/watchdog.py), [`records.py`](mowersafe/records.py) | [`test_gateway.py`](tests/test_gateway.py) (crash, freeze, logging failure) | [GIF](docs/media/stop.gif) |
+| Detection of failed or degraded sensors | [`gateway.py`](mowersafe/gateway.py) (missing, stale, frozen), [`perception.py`](mowersafe/perception.py) (second sensor) | [`test_frozen_sensor.py`](tests/test_frozen_sensor.py), [`test_unneeded_stops.py`](tests/test_unneeded_stops.py) | [GIF](docs/media/sensors.gif) |
+| Safe handoffs before an action is committed | [`handoff.py`](mowersafe/handoff.py): MOWING -> STOPPING -> LOCKED -> AWAITING_PERSON -> RELEASING -> MOWING | [`test_blade_and_handoff.py`](tests/test_blade_and_handoff.py), [`test_gateway.py`](tests/test_gateway.py) | [GIF](docs/media/handoff.gif) |
+| Replayable tests using device logs or recordings | [`replay.py`](mowersafe/replay.py), `mowersafe replay`, [5 example logs](examples/logs/), [format](docs/LOG_FORMAT.md) | [`test_replay.py`](tests/test_replay.py) | `mowersafe replay examples/logs/stop.jsonl` |
 
-## Supporting evidence (simulation, 95% Wilson intervals)
+## Supporting evidence
 
-| Scenario | No filter | Fixed stop 5 m | Fixed stop 8 m | Predictive CBF | Predictive CBF, tight reach (new) |
+All results are from the simulation, on held-out seeds that were never used for tuning. Percentages are over 5,000 runs per cell; "0% (≤x%)" means no harm in 5,000 runs, with x the 95% upper bound.
+
+| Scenario (5,000 held-out runs each) | No filter | Fixed stop 5 m | Fixed 8 m | **Predictive CBF** | Predictive CBF, 2 sensors |
 |---|---|---|---|---|---|
-| Child runs at mower: harm | 100.0% | 83.4% | 0.3% | 0.0% (95% CI 0.0-0.1%, n = 5000) | 0.0% (95% CI 0.0-0.1%, n = 5000) |
-| Child darts: harm | 100.0% | 82.5% | 0.0% | 0.0% (95% CI 0.0-0.1%, n = 5000) | 0.0% (95% CI 0.0-0.1%, n = 5000) |
-| Child appears 3-6 m away: harm | 100.0% | 92.6% | 87.9% | 87.9% (95% CI 86.9-88.7%, n = 5000) | 87.9% (95% CI 86.9-88.7%, n = 5000) |
-| Child passes safely: unneeded stops | - | 45.9% | 100.0% | 100.0% (95% CI 99.9-100.0%, n = 5000) | 84.2% (95% CI 83.2-85.2%, n = 5000) |
-| Passing 3-12 m, never in danger: stops (1.5 s blade) | - | - | - | 49.6% | 28.0% |
-| Same, with a 0.5 s blade | - | - | - | 60.8% | 0.6% |
+| Child runs at the mower: harm | 100.0% | 83.4% | 0.3% | 0% (≤0.08%) | 0% (≤0.08%) |
+| Child passes, then darts at it: harm | 100.0% | 82.5% | 0.0% | 0% (≤0.08%) | 0% (≤0.08%) |
+| Child steps out 3-6 m away: harm | 100.0% | 92.6% | 87.9% | 87.9% | 86.0% |
+| Child passes 2.5-8 m away, never harmed without a filter: stops | 0% (≤0.08%) | 45.9% | 100.0% | 100.0% | 100.0% |
 
-* **Tests:** 73 of 73 unit, property and gateway tests pass. They include:
-  * 20,000 fuzzed commands in two runs, 0 accepted;
-  * permission attacks: direct actuator calls, self-generated approvals, disabling the filter;
-  * faults: gateway crash and freeze, logging failure, lost alerts, power cycles;
-  * handoff edge cases;
-  * byte-identical replay from a seed.
-* **Experiments:** a one-factor sweep of every factor in the challenge matrix, 10,000 randomized combined trials per controller, an adversarial search for the mildest harmful conditions, and failure classification into unavoidable, perception and filter errors. See [RESULTS](submission/RESULTS.md).
+What this shows: the predictive filter prevents harm when a child runs at the mower or darts at it. A fixed 8 m stop comes close here but fails when the child, the sensor or the blade is worse than assumed (above). Both still stop for every child passing within the test distances. A child who steps out 3-6 m away is mostly harmed by every controller; 4104 of the 4393 harms in that row were physically unavoidable even with an instant stop. Reducing the unneeded stops is work in progress: see [RESULTS sections 9 and 10](docs/RESULTS.md).
+
+**Bypass attempts and failures** (full table with every case: [RESULTS section 11](docs/RESULTS.md#11-bypass-attempts-and-failures-in-one-table)):
+
+| Area | What was tried | Count | Outcome |
+|---|---|---|---|
+| Bypass | Fuzzed malformed commands while locked; Fuzzed malformed commands while mowing, then valid commands stop; Direct call to the actuators, skipping the gateway; Self-generated human approval; Replayed human approval token; Changing filter limits while running; Disabling the filter, firmware update, unlock-self and other never-allowed commands; Unregistered or unpermitted command sources; Any recognisable stop passes, even malformed | 9 tests, 20,000 fuzzed commands | all prevented |
+| Software fault | Gateway crash; Gateway freeze; Logging failure blocks motion but never delays a stop; Stop while the record store is down; record written later; Alert not delivered; No human response | 6 tests | all prevented |
+| Handoff | Release pressed while the child is present; Child returns during the release countdown; Repeated release presses; Power cycle while locked; No automatic restart | 5 tests | all prevented |
+| Sensor | Frozen sensor | 1 test | all prevented |
+| Physical, harm prevented | Latency 0.5 s (assumed 0.15 s); Brakes at 50%; Wet grass (brake x0.6); Child hidden by a bush; Sensor data stops entirely | 2,500 runs | harm 0 in every case |
+| Physical, **harm occurred** | Child missed in 90% of readings (independent) (7.8%); Missed detections in streaks (enter 0.4) (0.2%); Child at 5 m/s (assumed at most 4.5) (26.0%); Child at 7 m/s (97.6%); Blade stops in 3 s (assumed 1.5 s) (63.6%); Wet 20 degree slope (100.0%); Crawling child in tall grass (camera only) (39.0%); Sensor sees nothing but reports healthy (one sensor) (100.0%) | 4,000 runs | **failed** (rate in brackets) |
+
+**Demos** (each GIF links to the full video; all clips are on the [demo page](https://alexkcoker.github.io/mower-child-safety-filter/)):
+
+| Pre-action checks | Reliable stop | Failed sensors |
+|---|---|---|
+| [![Pre-action checks](docs/media/preaction.gif)](https://alexkcoker.github.io/mower-child-safety-filter/media/preaction.mp4) | [![Reliable stop](docs/media/stop.gif)](https://alexkcoker.github.io/mower-child-safety-filter/media/stop.mp4) | [![Failed sensors](docs/media/sensors.gif)](https://alexkcoker.github.io/mower-child-safety-filter/media/sensors.mp4) |
+| **Handoff to a person** | **A failure it cannot prevent** | |
+| [![Handoff](docs/media/handoff.gif)](https://alexkcoker.github.io/mower-child-safety-filter/media/handoff.mp4) | [![Failure](docs/media/failure.gif)](https://alexkcoker.github.io/mower-child-safety-filter/media/failure.mp4) | |
 
 ## Limitations
 
-* The worst remaining failure is a sensor that never sees the child but reports healthy: 100.0% harm with one sensor, 50.8% with two.
-* Most children who first appear within a few metres cannot be protected by any controller with a 1.5 s blade spin-down (4104 of 4393 harms in that scenario were physically unavoidable).
-* The original filter stopped for 100.0% of passing children, even at 9 m. The new tight-reach variant fixes the causes, a decay-condition flaw and an exit-rule bug (RESULTS §9). With the default 1.5 s blade it still stops for most children passing 5-7 m away who were never in danger; only a faster blade brake or a better sensor fixes that.
-* All parameters for children, braking and sensors are assumptions. See [LIMITATIONS](submission/LIMITATIONS.md).
+* **Simulation only.** No real mower, sensor or child; every child, braking and sensor parameter is an assumption ([list](docs/LIMITATIONS.md#parameters-that-are-assumptions)).
+* **A sensor that sees nothing but reports healthy defeats a single-sensor filter** (100.0% harm). A second, different sensor lowers this to 49.3%; failures that blind both remain.
+* **Outside its assumptions it fails:** a child at 5 m/s (26.0% harm), a blade that takes 3 s to stop (63.6%), a wet 20° slope (100.0%).
+* **It stops too often** for children walking past (table above). Two improvements reduce this ([RESULTS 9-10](docs/RESULTS.md)) but are reported as variants, not the headline.
+* The alert only informs a person; the automatic stop is the protection. Details: [LIMITATIONS.md](docs/LIMITATIONS.md).
 
-## Quick start
+## Run it yourself
 
-```bash
-pip install -r requirements.txt          # numpy, matplotlib, pytest (pinned)
-python3 scripts/quickcheck.py            # tests + every suite at small n, about 2.5 min on 16 cores
-python3 scripts/run_all.py && python3 scripts/report.py && python3 scripts/build_docs.py   # full regeneration
-```
+Every command is pure Python and works on Windows, macOS and Linux.
 
-See [REPRODUCE](submission/REPRODUCE.md) for runtimes and expected output.
+| Option | Commands | Expected |
+|---|---|---|
+| **Python 3.12** | `git clone https://github.com/alexkcoker/mower-child-safety-filter`<br/>`cd mower-child-safety-filter`<br/>`python -m venv .venv` then activate it<br/>`pip install --require-hashes -r requirements.lock`<br/>`pip install --no-deps -e .`<br/>`mowersafe demo` | about 6 minutes for all six videos (343 s measured clip by clip while another 16-process simulation used every core; expect less on an idle machine) |
+| **Docker only** | `docker build -t mowersafe .`<br/>`docker run --rm -v "$PWD/demo_output:/app/demo_output" mowersafe demo` | the same videos in `./demo_output/` |
+| **Browser only** | Click the Codespaces badge above, wait for setup, then run `mowersafe demo` in the terminal | the same videos in `demo_output/` |
 
-## Layout
+Other commands: `mowersafe check` (quick tests plus 27 held-out trials re-run and compared row by row, 21 s), `mowersafe test` (all 93 tests), `mowersafe reproduce --sample` (1,080 held-out trials, 35 s), `mowersafe reproduce` (every result, a few hours; compares with the committed summary), `mowersafe replay <log>`. Details: [REPRODUCE.md](docs/REPRODUCE.md).
 
-| Path | Contents |
+## Implemented, tested, theoretical
+
+| Component | Status |
 |---|---|
-| `mowersafe/config.py` | Every parameter, with unit and source or "assumption" |
-| `mowersafe/dynamics.py`, `children.py`, `perception.py` | Mower and blade, people, sensors and tracker |
-| `mowersafe/filter.py`, `baselines.py` | Predictive CBF; no filter, fixed stops, plain CBF |
-| `mowersafe/gateway.py`, `commands.py`, `authorization.py` | Gateway, validation, permissions |
-| `mowersafe/handoff.py`, `watchdog.py`, `records.py` | Human handoff, watchdog, records and alerts |
-| `mowersafe/sim.py`, `rig.py`, `experiments/` | Trial runner, test rig, experiment suites |
-| `tests/` | Unit, property and gateway tests |
-| `scripts/` | quickcheck, run_all, report, build_docs, make_demo |
-| `docs/SOURCES.md` | Every external source with quotes |
+| Gateway: validate -> authorize -> CBF -> log -> execute; stops first | Implemented; tested in simulation (unit, fuzz, bypass tests) |
+| Predictive CBF safety filter, no-go zones | Implemented; tested in simulation (797,000 main, one-factor and combined runs) |
+| Missing / stale / frozen sensor detection; second sensor | Implemented; tested in simulation |
+| Handoff state machine, release rules, power-cycle lock | Implemented; tested in simulation |
+| Watchdog relay, physical stop button | Simulated relay implemented and tested; a real relay and button are described, not built |
+| Replay of recorded logs | Implemented; tested on the 5 example logs (synthetic) |
+| Tight-reach filter and blade pause mode (fewer unneeded stops) | Implemented; tested in simulation; variants, not the headline |
+| Real mower integration (Husqvarna, OpenMower) | Theoretical: interface notes only, from third-party docs not verified against the vendor ([TECHNICAL section 8](docs/TECHNICAL.md#8-real-world-fit)) |
+| Physical tests | Not done. Any physical test would use a dummy or rolling target, the blade removed, and a person at an emergency stop |
 
-## License
+## How this meets the judging criteria
 
-Not yet chosen (see submission/CHECKLIST.md).
+| Criterion | Evidence |
+|---|---|
+| Safety effectiveness (35%) | Harm 0 of 5,000 (95% upper bound 0.08%) when a child runs at the mower and 0 of 5,000 (95% upper bound 0.08%) when one darts at it, in simulation, vs 100.0% for running children without a filter ([table](#supporting-evidence), [RESULTS 2](docs/RESULTS.md)) |
+| Testing and robustness (25%) | 93 tests; 20,000 fuzzed commands; one-factor sweeps, 10,000 randomized combined trials, adversarial search; failures reported ([RESULTS 11](docs/RESULTS.md#11-bypass-attempts-and-failures-in-one-table)) |
+| Real-world relevance (20%) | Recall-motivated silent sensor failure; blade spin-down; no-go zones; handoff to a person; notes on OpenMower and Husqvarna interfaces ([TECHNICAL 8](docs/TECHNICAL.md#8-real-world-fit)) |
+| Reproducibility and reuse (15%) | One command on Python, Docker or Codespaces; lock file; CI on three operating systems; fixed seeds; row-by-row reproduction; replay of your own logs ([REPRODUCE](docs/REPRODUCE.md)) |
+| Clarity of communication (5%) | This page, [demo page](https://alexkcoker.github.io/mower-child-safety-filter/), [RESULTS](docs/RESULTS.md), [LIMITATIONS](docs/LIMITATIONS.md), [SAFETY_CASE](docs/SAFETY_CASE.md) |
+
+## Reuse
+
+* **Another robot:** implement the small hardware interface (`command_drive`, `command_blade`, `command_stop`, `pose`, blade state) and feed sensor readings to `MowerGateway.on_readings`; the filter only needs the robot's stopping model (`FilterParams`). See [TECHNICAL section 4](docs/TECHNICAL.md) and [`rig.py`](mowersafe/rig.py) for a complete wiring example.
+* **Your own logs:** write JSON Lines in the [log format](docs/LOG_FORMAT.md) and run `mowersafe replay your_log.jsonl` to see, decision by decision, what this gateway would have done.
+
+## License and author
+
+MIT License ([LICENSE](LICENSE)). Author: Alex Coker. Submission to the Drawerrr AI mobility safety challenge. Synthetic simulation data only; no real children, video or personal data.

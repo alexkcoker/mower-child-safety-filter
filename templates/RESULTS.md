@@ -233,7 +233,7 @@ No harm occurred for either filter in any of these tests, at any blade time: {{ 
 
 This conflicts with "no automatic restart" in the handoff design, so it is reported as a **variant**. The headline filter stays stop-and-lock. It was developed on development seeds within a 2-hour budget. On those seeds two weaker versions were rejected because they added harm when assumptions were broken: driving while the blade spins down, and driving under the blade-off check only. The version above is the one reported here.
 
-### 10.1 Children passing at 3-12 m (held-out seeds, same seeds as section 9.4)
+<!--IF soft-->### 10.1 Children passing at 3-12 m (held-out seeds, same seeds as section 9.4)
 
 {{ TABLE("soft_grid") if "soft" in S else "(not run)" }}
 
@@ -254,6 +254,8 @@ Paired on the same seeds across sections 9.4, 9.5 and this one: the current filt
 {{ TABLE("soft_day4") if "soft" in S else "" }}
 
 {{ SOFT_COMBINED_TEXT }}
+<!--ELSE-->**Held-out results for this variant are not in this package yet** (the run was still in progress when it was built). It is covered by the unit tests in `tests/test_blade_pause.py`; no held-out numbers are claimed for it.
+<!--END-->
 
 ## 11. Bypass attempts and failures in one table
 
@@ -263,7 +265,7 @@ Every row is either a test in `tests/` (pass or fail recorded in `results/pytest
 
 ## 12. Fixed-distance stops at 8, 9, 10 and 12 m, and the frozen sensor
 
-Same seeds as sections 9.4-9.5 (children passing at 3-12 m, 1.5 s blade) and as section 2 (main scenarios).
+<!--IF extra-->Same seeds as sections 9.4-9.5 (children passing at 3-12 m, 1.5 s blade) and as section 2 (main scenarios).
 
 {{ TABLE("fixed_vs_filter") if "extra" in S else "(not run)" }}
 
@@ -272,3 +274,5 @@ Same seeds as sections 9.4-9.5 (children passing at 3-12 m, 1.5 s blade) and as 
 **Frozen sensor** (the camera driver keeps re-sending its last frame; the gateway treats a frame stamp that stops advancing, or identical detections, for longer than {{ S["params"]["stale_after"] }} s as stale):
 
 {{ TABLE("frozen") if "extra" in S else "" }}
+<!--ELSE-->**Held-out results for the 9, 10 and 12 m fixed stops and the frozen sensor are not in this package yet** (the run was still in progress when it was built). The frozen-sensor check is covered by `tests/test_frozen_sensor.py`; section 2 has the fixed 3, 5 and 8 m stops.
+<!--END-->

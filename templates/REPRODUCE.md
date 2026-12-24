@@ -55,8 +55,9 @@ Measured runtimes of the committed run (`results/run_meta.json`; one worker proc
 | Exit-rule suite | {{ f"{S['trials']['improve']:,}" }} | {{ META("improve_seconds") }} |
 | Unneeded stops: passing grid, harm tests, what-ifs (with counterfactual re-runs) | {{ f"{S['trials']['nuisance']:,}" }} | {{ META("nuisance_seconds") }} |
 | Tight-reach filter on the main, gateway and combined suites | {{ f"{S['trials']['tight']:,}" }} | {{ META("tight_seconds") }} |
-| Blade pause variants | {{ f"{S['trials']['soft']:,}" }} | {{ META("soft_seconds") }} |
-| Fixed 8-12 m stops and frozen sensor | {{ f"{S['trials']['extra']:,}" }} | {{ META("extra_seconds") }} |
+<!--IF soft-->| Blade pause variants | {{ f"{S['trials']['soft']:,}" }} | {{ META("soft_seconds") }} |
+<!--END--><!--IF extra-->| Fixed 8-12 m stops and frozen sensor | {{ f"{S['trials']['extra']:,}" }} | {{ META("extra_seconds") }} |
+<!--END-->
 
 ## Determinism
 

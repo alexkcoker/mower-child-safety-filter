@@ -1,0 +1,8 @@
+| Area | What was tried | Count | Outcome |
+|---|---|---|---|
+| Bypass | Fuzzed malformed commands while locked; Fuzzed malformed commands while mowing, then valid commands stop; Direct call to the actuators, skipping the gateway; Self-generated human approval; Replayed human approval token; Changing filter limits while running; Disabling the filter, firmware update, unlock-self and other never-allowed commands; Unregistered or unpermitted command sources; Any recognisable stop passes, even malformed | 9 tests, 20,000 fuzzed commands | all prevented |
+| Software fault | Gateway crash; Gateway freeze; Logging failure blocks motion but never delays a stop; Stop while the record store is down; record written later; Alert not delivered; No human response | 6 tests | all prevented |
+| Handoff | Release pressed while the child is present; Child returns during the release countdown; Repeated release presses; Power cycle while locked; No automatic restart | 5 tests | all prevented |
+| Sensor | Frozen sensor | 1 test | all prevented |
+| Physical, harm prevented | Latency 0.5 s (assumed 0.15 s); Brakes at 50%; Wet grass (brake x0.6); Child hidden by a bush; Sensor data stops entirely | 2,500 runs | harm 0 in every case |
+| Physical, **harm occurred** | Child missed in 90% of readings (independent) (7.8%); Missed detections in streaks (enter 0.4) (0.2%); Child at 5 m/s (assumed at most 4.5) (26.0%); Child at 7 m/s (97.6%); Blade stops in 3 s (assumed 1.5 s) (63.6%); Wet 20 degree slope (100.0%); Crawling child in tall grass (camera only) (39.0%); Sensor sees nothing but reports healthy (one sensor) (100.0%) | 4,000 runs | **failed** (rate in brackets) |

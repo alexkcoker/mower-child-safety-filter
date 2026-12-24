@@ -40,3 +40,5 @@
 | `release_clear_s` | 10.0 | s | assumption: no person detected for this long before release is possible |
 | `alert_min_interval` | 10.0 | s | assumption: repeat-alert rate limit per reason |
 | `human_token_ttl` | 30.0 | s | assumption: lifetime of a human confirmation |
+| `lock_dist` | 2.0 | m | design choice (project owner, 2026-12-23): a person estimated within this distance of the mower body stops and locks the mower |
+| `restart_hold_s` | 1.0 | s | assumption: the blade restarts on its own only after the filter has allowed blade-on commands continuously for this long (chosen on development seeds) |

@@ -122,6 +122,11 @@ def main():
     for fn in sorted(files):
         src = open(os.path.join(tdir, fn)).read()
 
+        def cond(m):
+            # <!--IF key-->shown when S has key<!--ELSE-->otherwise<!--END-->
+            return m.group(2) if m.group(1) in S else (m.group(3) or "")
+        src = re.sub(r"<!--IF (\w+)-->(.*?)(?:<!--ELSE-->(.*?))?<!--END-->", cond, src, flags=re.S)
+
         def sub(m):
             try:
                 return str(eval(m.group(1), {"__builtins__": {"len": len, "round": round, "sum": sum, "max": max, "min": min}}, ns))

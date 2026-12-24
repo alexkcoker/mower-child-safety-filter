@@ -672,6 +672,7 @@ def extra_section(raw, S, T):
     from mowersafe.experiments.suites import EXTRA_FIXED, NUIS_OFFSETS, frozen_cases
     p = os.path.join(raw, "extra.jsonl.gz")
     if not os.path.exists(p):
+        readme_main_table(raw, [], T)
         return
     rows = load(p)
     S["trials"]["extra"] = len(rows)
@@ -725,14 +726,22 @@ def extra_section(raw, S, T):
                 L.append(f"| {case} | {names.get(c, CNAME.get(c, c))} | {fr(e['harm'], 2)} | {fr(e['stopped'])} | "
                          f"{fr(e['sensor_stop'])} |")
     T["frozen"] = "\n".join(L)
+    out["main"] = readme_main_table(raw, rows, T)
+    S["extra"] = out
+
+
+def readme_main_table(raw, extra_rows, T):
     # README main table: every fixed-distance stop next to the filter (same seeds)
     mrows = [r for r in load(os.path.join(raw, "main.jsonl.gz"))
              if r["controller"] in ("none", "fixed5", "fixed8", "pcbf", "pcbf2")]
-    m = summarize(mrows + [r for r in rows if r["suite"] == "main"], ["scenario"])
-    out["main"] = {f"{k[0]}|{k[1]}": v for k, v in m.items()}
+    m = summarize(mrows + [r for r in extra_rows if r["suite"] == "main"], ["scenario"])
     cols = [("none", "No filter"), ("fixed5", "Fixed stop 5 m"), ("fixed8", "Fixed 8 m"), ("fixed9", "Fixed 9 m"),
             ("fixed10", "Fixed 10 m"), ("fixed12", "Fixed 12 m"), ("pcbf", "**Predictive CBF**"),
             ("pcbf2", "Predictive CBF, 2 sensors")]
+    L = ["| Scenario (5,000 held-out runs each) | " + " | ".join(n for _, n in cols) + " |",
+         "|---|" + "---|" * len(cols)]
+    keep = [any(m.get((sc, c)) for sc in ("runs_at", "dart", "appears", "passes")) for c, _ in cols]
+    cols = [x for x, k in zip(cols, keep) if k]      # fixed 9-12 m appear once the extra suite has run
     L = ["| Scenario (5,000 held-out runs each) | " + " | ".join(n for _, n in cols) + " |",
          "|---|" + "---|" * len(cols)]
     for sc, met, lab in (("runs_at", "harm", "Child runs at the mower: harm"),
@@ -749,7 +758,7 @@ def extra_section(raw, S, T):
                 cells.append("0% (≤{:.2f}%)".format(100 * x["hi"]) if x["k"] == 0 else f"{100*x['p']:.1f}%")
         L.append(f"| {lab} | " + " | ".join(cells) + " |")
     T["readme_main"] = "\n".join(L)
-    S["extra"] = out
+    return {f"{k[0]}|{k[1]}": v for k, v in m.items()}
 
 
 def fr_(r):

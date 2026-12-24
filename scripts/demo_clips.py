@@ -314,7 +314,8 @@ def clip_sensors(path, S):
               ("sensor2", "A stuck, reports healthy|pcbf2"))]
     runs = []
     for title, cfg, key in cases:
-        seed, r, fr = _first(cfg, lambda r: r.stopped and not r.harm)
+        # a typical stop: in time, with the child still clear of the mower
+        seed, r, fr = _first(cfg, lambda r: r.stopped and not r.harm and (r.min_dist_hazard or 0) > 1.5)
         runs.append((title, r, fr, key, seed))
     c = Clip(path)
     fig = c.fig
@@ -324,7 +325,7 @@ def clip_sensors(path, S):
         header(fig, "3. Failed or degraded sensors", "Missing, frozen or unreliable data stops the mower; "
                "a second, different sensor covers a silent failure")
         for j, (title, r, fr, key, seed) in enumerate(runs):
-            ax = fig.add_axes([0.02 + (j % 2) * 0.49, 0.47 - (j // 2) * 0.36, 0.47, 0.30])
+            ax = fig.add_axes([0.02 + (j % 2) * 0.49, 0.50 - (j // 2) * 0.35, 0.47, 0.28])
             f = fr[min(i, len(fr) - 1)]
             st = f["state"]
             status = ("stopped: " + (f["reason"] or "").replace("STOP_", "").replace("_", " ").lower()) \
@@ -341,12 +342,17 @@ def clip_sensors(path, S):
         if sect == "extra":
             e = S.get("extra", {}).get(k)
             return None if e is None else e["harm"]
-        return S[sect][k]["harm"]
+        e = S[sect][k]
+        if "n" in e:          # sections that store one harm rate per key (sensor2)
+            return e
+        return e["harm"] if "harm" in e else e["hit"]   # day4 stores "hit" (harm or no-go entry; no zone here)
     lines = ["Sensor faults: harm over all runs (simulation)"]
     for title, r, fr, key, seed in runs:
         e = rate(key)
         if e is not None:
-            lines.append(f"{title.split(';')[0].replace(chr(10), ' ')}: {pct(e, 2)} of {e['n']} "
+            name = ("Camera blind, reports healthy (radar backup)" if key[0] == "sensor2"
+                    else title.split(';')[0].replace(chr(10), ' '))
+            lines.append(f"{name}: {pct(e, 2)} of {e['n']:,} "
                          f"(95% upper bound {ub(e)})")
     c.hold(5, lambda: card(fig, lines, "Child runs at the mower in every case. Numbers from results/summary.json."))
     return c.close()

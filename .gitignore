@@ -9,3 +9,7 @@ results/raw/*_classes.json
 results_repro/
 demo_output/
 .venv/
+
+# holds the Submit-form email: local only, never in the public repo
+READY_TO_SUBMIT.md
+templates/READY_TO_SUBMIT.md
